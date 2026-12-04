@@ -1,0 +1,129 @@
+---
+level: 基础
+tags: [指令格式, 寻址方式, 操作码, 地址码]
+summary: 指令字长、操作码与地址码的组织方式，以及立即数、直接、间接、寄存器、变址等常见寻址方式。
+---
+
+# 指令格式与寻址方式
+
+> [!ABSTRACT] 一句话版本
+> - 指令由操作码和地址码组成：操作码说明做什么，地址码说明操作数在哪。
+> - 寻址方式决定「形式地址如何变成有效地址」，直接影响指令长度与灵活性。
+> - 寄存器寻址最快，间接寻址最灵活但多次访存。
+
+## 一、指令格式
+
+```text
+操作码 OP | 地址码 A1 | A2 | A3
+```
+
+- 零地址：隐含操作数（如栈操作）；
+- 一地址：另一个操作数隐含在累加器；
+- 二地址：`A1 ← A1 op A2`；
+- 三地址：`A1 ← A2 op A3`，不破坏源操作数。
+
+地址数越多，表达力越强，但指令字越长。
+
+<figure class="fig">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：寻址方式把形式地址变成有效地址">
+<text class="ts" x="380" y="24" text-anchor="middle">寻址方式解决「操作数在哪」</text>
+<rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>
+<rect class="b2" x="180" y="66" width="130" height="44" rx="9"/>
+<rect class="b3" x="335" y="66" width="130" height="44" rx="9"/>
+<rect class="b5" x="490" y="66" width="120" height="44" rx="9"/>
+<rect class="b1" x="635" y="66" width="100" height="44" rx="9"/>
+<line class="l" x1="155" y1="88" x2="180" y2="88" marker-end="url(#arr)"/>
+<line class="l" x1="310" y1="88" x2="335" y2="88" marker-end="url(#arr)"/>
+<line class="l" x1="465" y1="88" x2="490" y2="88" marker-end="url(#arr)"/>
+<line class="l" x1="610" y1="88" x2="635" y2="88" marker-end="url(#arr)"/>
+<text class="ts" x="90" y="79" text-anchor="middle" dominant-baseline="middle">形式地址 A</text>
+<text class="ts" x="90" y="98" text-anchor="middle" dominant-baseline="middle">指令字段</text>
+<text class="ts" x="245" y="79" text-anchor="middle" dominant-baseline="middle">寻址方式</text>
+<text class="ts" x="245" y="98" text-anchor="middle" dominant-baseline="middle">变换规则</text>
+<text class="ts" x="400" y="79" text-anchor="middle" dominant-baseline="middle">有效地址 EA</text>
+<text class="ts" x="400" y="98" text-anchor="middle" dominant-baseline="middle">实际位置</text>
+<text class="ts" x="550" y="79" text-anchor="middle" dominant-baseline="middle">取操作数</text>
+<text class="ts" x="550" y="98" text-anchor="middle" dominant-baseline="middle">访存/寄存器</text>
+<text class="ts" x="685" y="79" text-anchor="middle" dominant-baseline="middle">运算</text>
+<text class="ts" x="685" y="98" text-anchor="middle" dominant-baseline="middle">ALU</text>
+<rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
+<text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">寄存器最快 · 间接最灵活 · 变址适合数组</text>
+</svg>
+<figcaption>图 1：寻址方式把形式地址变成有效地址</figcaption>
+</figure>
+
+## 二、常见寻址方式
+
+| 方式 | 有效地址 EA | 特点 |
+| --- | --- | --- |
+| 立即数 | 操作数在指令中 | 最快，范围受限 |
+| 直接 | EA = A | 一次访存 |
+| 间接 | EA = M[A] | 多次访存，灵活 |
+| 寄存器 | EA = R | 不访存，最快 |
+| 变址 | EA = A + (R) | 数组访问 |
+| 基址 | EA = (B) + A | 重定位 |
+| 相对 | EA = PC + A | 分支跳转 |
+
+## 三、扩展操作码
+
+当地址数减少时，可把腾出的位用于扩展操作码，从而在固定字长内表示更多指令。
+
+> [!TIP] 常考题型
+> 给定指令字长与地址位数，计算最多可有多少条零地址/一地址/二地址指令。
+
+## 四、设计取舍
+
+- 指令长度固定：译码简单，流水线好做；
+- 指令长度可变：代码密度高，但译码复杂；
+- 更多寄存器能减少访存，但增加指令位数与上下文切换成本。
+
+## 例子：EA 计算
+
+```text
+指令：LOAD R1, 100(R2)   （变址/基址）
+R2 = 2000
+EA = 100 + 2000 = 2100
+若 M[2100] = 0x0042，则 R1 ← 0x0042
+```
+
+## 深化：相对寻址与 PC
+
+- 相对寻址的基准是当前 PC（通常指向下一条指令），不是当前指令地址。
+- 分支范围由地址字段位数决定，短跳转用 8 位偏移很常见。
+- 位置无关代码大量使用相对寻址。
+
+> [!TIP] 形式地址 ≠ 有效地址
+> 考试常直接考 EA 的计算，务必区分指令里的 A 与真正访问的地址。
+
+## 进阶：寻址方式与编译器
+
+高级语言里的数组、指针、全局变量在机器层面对应不同寻址：
+
+- 局部变量 → 栈指针相对寻址；
+- 数组元素 → 基址+变址；
+- 全局变量 → 直接/PC 相对；
+- 指针解引用 → 寄存器间接。
+
+理解这层映射，能解释为什么某些写法生成的机器码更短更快。
+
+## 常见坑
+
+1. 把形式地址当有效地址
+2. 相对寻址基准用错
+3. 间接寻址少算访存次数
+4. 忽略指令字长限制
+5. 混淆基址与变址的用途
+
+## 自测题
+
+> [!QUESTION] 指令由哪两部分组成？
+> 操作码与地址码；操作码指明操作类型，地址码指明操作数位置或形式地址。
+
+> [!QUESTION] 寄存器寻址为什么最快？
+> 操作数在寄存器中，不需要访存，而寄存器访问速度远高于主存。
+
+> [!QUESTION] 变址寻址适合什么场景？
+> 数组遍历：基址 A 固定，变址寄存器内容随下标变化。
+
+> [!QUESTION] 相对寻址的基准是什么？
+> 程序计数器 PC 的内容，通常指向当前指令之后的下一条指令。
