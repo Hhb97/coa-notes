@@ -59,6 +59,35 @@ summary: 三类流水线冒险的成因与解决：结构冲突、数据相关�
 
 **Load-use 冒险**：load 的数据在 MEM 阶段末才可用，转发也无法完全消除，通常需暂停一个周期。
 
+<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：转发能消除普通数据冒险，但 load-use 冒险仍需停顿一拍">
+<text class="th" x="380" y="34" text-anchor="middle">转发能救普通数据冒险，救不了 load-use</text>
+<text class="ts" x="40" y="78" dominant-baseline="middle">普通 RAW</text>
+<rect class="b2" x="150" y="60" width="120" height="36" rx="7"/>
+<text class="tm" x="210" y="78" text-anchor="middle" dominant-baseline="middle">EX 出结果</text>
+<text class="ta" x="295" y="66" text-anchor="middle">转发</text>
+<line class="la" x1="270" y1="78" x2="330" y2="78" marker-end="url(#arr-a)"/>
+<rect class="b2" x="330" y="60" width="120" height="36" rx="7"/>
+<text class="tm" x="390" y="78" text-anchor="middle" dominant-baseline="middle">下条 EX</text>
+<text class="ts" x="470" y="78" dominant-baseline="middle">不用停顿</text>
+<text class="ts" x="40" y="148" dominant-baseline="middle">load-use</text>
+<rect class="b4" x="150" y="130" width="120" height="36" rx="7"/>
+<text class="tm" x="210" y="148" text-anchor="middle" dominant-baseline="middle">MEM 才出</text>
+<line class="l" x1="270" y1="148" x2="330" y2="148" marker-end="url(#arr)"/>
+<rect class="b4" x="330" y="130" width="120" height="36" rx="7"/>
+<text class="tm" x="390" y="148" text-anchor="middle" dominant-baseline="middle">下条 EX</text>
+<text class="ta" x="470" y="148" dominant-baseline="middle">必须停 1 拍</text>
+<rect class="bg" x="40" y="186" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="204" text-anchor="middle" dominant-baseline="middle">转发是把结果从流水线寄存器直接送回 ALU 输入，不等写回</text>
+<text class="ts" x="380" y="224" text-anchor="middle" dominant-baseline="middle">但 load 的数据要到 MEM 末尾才有，时间上来不及，只能插气泡</text>
+</svg>
+<figcaption>图 2：转发解决的是"等写回"，解决不了"数据还没算出来"</figcaption>
+</figure>
+
+两者的区别值得想清楚：**转发解决的是"结果已经算出来了，只是还没写回寄存器"**——把它从流水线寄存器直接旁路到 ALU 输入即可。
+
+而 load-use 的问题是**数据压根还没取回来**：load 要到 MEM 阶段末尾才拿到数据，而下一条指令的 EX 阶段在同一个周期就需要它，时间上根本来不及。所以只能插一个气泡（或由编译器调度一条无关指令填进去）。
+
 ## 三、控制冒险
 
 分支结果未确定时不知道下一条取哪条指令。

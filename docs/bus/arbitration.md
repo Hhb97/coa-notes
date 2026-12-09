@@ -20,6 +20,32 @@ summary: 总线仲裁的集中式与分布式方式，同步与异步时序差�
 | 独立请求 | 速度快，控制线多 |
 | 分布式（CSMA/CD 等） | 无中心仲裁，冲突需检测与重传 |
 
+<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：三种集中式总线仲裁方式的控制线数量与灵活性对比">
+<text class="th" x="380" y="34" text-anchor="middle">三种集中式仲裁：控制线数量 vs 灵活性</text>
+<rect class="bg" x="40" y="56" width="220" height="120" rx="10"/>
+<text class="th" x="150" y="76" text-anchor="middle">链式查询</text>
+<text class="ts" x="150" y="104" text-anchor="middle">一根线依次串下去</text>
+<text class="ts" x="150" y="128" text-anchor="middle">控制线最少</text>
+<text class="ta" x="150" y="156" text-anchor="middle">靠前的优先级恒高</text>
+<rect class="bg" x="270" y="56" width="220" height="120" rx="10"/>
+<text class="th" x="380" y="76" text-anchor="middle">计数器定时</text>
+<text class="ts" x="380" y="104" text-anchor="middle">计数器轮询设备号</text>
+<text class="ts" x="380" y="128" text-anchor="middle">控制线中等</text>
+<text class="ta" x="380" y="156" text-anchor="middle">优先级可调</text>
+<rect class="bg" x="500" y="56" width="220" height="120" rx="10"/>
+<text class="th" x="610" y="76" text-anchor="middle">独立请求</text>
+<text class="ts" x="610" y="104" text-anchor="middle">每设备一对请求线</text>
+<text class="ts" x="610" y="128" text-anchor="middle">控制线最多</text>
+<text class="ta" x="610" y="156" text-anchor="middle">最快最灵活</text>
+<rect class="bg" x="40" y="186" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="202" text-anchor="middle" dominant-baseline="middle">本质是在控制线数量和响应速度之间选：设备少用独立请求，多则用链式</text>
+</svg>
+<figcaption>图 2：三种方式的差别，归根到底是愿意为仲裁拉多少根线</figcaption>
+</figure>
+
+三种集中式方式的差别，归根到底是**愿意为仲裁拉多少根控制线**：链式查询只要一根链式信号线，代价是优先级被物理位置写死；独立请求给每个设备一对请求/响应线，最快最灵活，但设备一多线就爆炸。
+
 > [!NOTE] 公平性与优先级
 > 固定优先级可能让低优先级设备长期饿死，需要轮询或老化机制。
 

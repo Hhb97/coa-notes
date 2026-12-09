@@ -2,6 +2,155 @@
 """组成原理：流水线 2 篇 + 总线 2 篇。"""
 from pagegen import write, fig
 
+# 页内第二张图：手写 SVG（pagegen.fig 只支持单行方块流程图）。
+# 注意 <figure> 内部不能有空行，check.py 会校验。
+FIG_PIPELINE_CHART = '''<figure class="fig">
+<svg viewBox="0 0 760 274" class="dg" role="img" aria-label="图 2：五条指令在五段流水线上的时空图">
+<text class="th" x="380" y="34" text-anchor="middle">时空图：5 条指令，9 个周期跑完</text>
+<text class="ts" x="160" y="62" text-anchor="middle">1</text>
+<text class="ts" x="220" y="62" text-anchor="middle">2</text>
+<text class="ts" x="280" y="62" text-anchor="middle">3</text>
+<text class="ts" x="340" y="62" text-anchor="middle">4</text>
+<text class="ts" x="400" y="62" text-anchor="middle">5</text>
+<text class="ts" x="460" y="62" text-anchor="middle">6</text>
+<text class="ts" x="520" y="62" text-anchor="middle">7</text>
+<text class="ts" x="580" y="62" text-anchor="middle">8</text>
+<text class="ts" x="640" y="62" text-anchor="middle">9</text>
+<text class="ts" x="40" y="84" dominant-baseline="middle">I1</text>
+<rect class="b1" x="130" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="160" y="84" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="190" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="220" y="84" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="250" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="280" y="84" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="310" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="340" y="84" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="370" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="84" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="116" dominant-baseline="middle">I2</text>
+<rect class="b1" x="190" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="220" y="116" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="250" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="280" y="116" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="310" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="340" y="116" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="370" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="116" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="430" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="460" y="116" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="148" dominant-baseline="middle">I3</text>
+<rect class="b1" x="250" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="280" y="148" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="310" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="340" y="148" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="370" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="148" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="430" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="460" y="148" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="490" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="520" y="148" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="180" dominant-baseline="middle">I4</text>
+<rect class="b1" x="310" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="340" y="180" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="370" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="180" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="430" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="460" y="180" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="490" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="520" y="180" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="550" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="580" y="180" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="212" dominant-baseline="middle">I5</text>
+<rect class="b1" x="370" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="212" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="430" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="460" y="212" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="490" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="520" y="212" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="550" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="580" y="212" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="610" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="640" y="212" text-anchor="middle" dominant-baseline="middle">WB</text>
+<rect class="bg" x="40" y="236" width="680" height="28" rx="9"/>
+<text class="ts" x="380" y="250" text-anchor="middle" dominant-baseline="middle">前 4 个周期在填充，后 4 个在排空，中间才是满负荷</text>
+</svg>
+<figcaption>图 2：总周期数 = k + (n-1)，图里就是 5 + 4 = 9</figcaption>
+</figure>'''
+
+FIG_FORWARDING = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：转发能消除普通数据冒险，但 load-use 冒险仍需停顿一拍">
+<text class="th" x="380" y="34" text-anchor="middle">转发能救普通数据冒险，救不了 load-use</text>
+<text class="ts" x="40" y="78" dominant-baseline="middle">普通 RAW</text>
+<rect class="b2" x="150" y="60" width="120" height="36" rx="7"/>
+<text class="tm" x="210" y="78" text-anchor="middle" dominant-baseline="middle">EX 出结果</text>
+<text class="ta" x="295" y="66" text-anchor="middle">转发</text>
+<line class="la" x1="270" y1="78" x2="330" y2="78" marker-end="url(#arr-a)"/>
+<rect class="b2" x="330" y="60" width="120" height="36" rx="7"/>
+<text class="tm" x="390" y="78" text-anchor="middle" dominant-baseline="middle">下条 EX</text>
+<text class="ts" x="470" y="78" dominant-baseline="middle">不用停顿</text>
+<text class="ts" x="40" y="148" dominant-baseline="middle">load-use</text>
+<rect class="b4" x="150" y="130" width="120" height="36" rx="7"/>
+<text class="tm" x="210" y="148" text-anchor="middle" dominant-baseline="middle">MEM 才出</text>
+<line class="l" x1="270" y1="148" x2="330" y2="148" marker-end="url(#arr)"/>
+<rect class="b4" x="330" y="130" width="120" height="36" rx="7"/>
+<text class="tm" x="390" y="148" text-anchor="middle" dominant-baseline="middle">下条 EX</text>
+<text class="ta" x="470" y="148" dominant-baseline="middle">必须停 1 拍</text>
+<rect class="bg" x="40" y="186" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="204" text-anchor="middle" dominant-baseline="middle">转发是把结果从流水线寄存器直接送回 ALU 输入，不等写回</text>
+<text class="ts" x="380" y="224" text-anchor="middle" dominant-baseline="middle">但 load 的数据要到 MEM 末尾才有，时间上来不及，只能插气泡</text>
+</svg>
+<figcaption>图 2：转发解决的是"等写回"，解决不了"数据还没算出来"</figcaption>
+</figure>'''
+
+FIG_ARBITRATION = '''<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：三种集中式总线仲裁方式的控制线数量与灵活性对比">
+<text class="th" x="380" y="34" text-anchor="middle">三种集中式仲裁：控制线数量 vs 灵活性</text>
+<rect class="bg" x="40" y="56" width="220" height="120" rx="10"/>
+<text class="th" x="150" y="76" text-anchor="middle">链式查询</text>
+<text class="ts" x="150" y="104" text-anchor="middle">一根线依次串下去</text>
+<text class="ts" x="150" y="128" text-anchor="middle">控制线最少</text>
+<text class="ta" x="150" y="156" text-anchor="middle">靠前的优先级恒高</text>
+<rect class="bg" x="270" y="56" width="220" height="120" rx="10"/>
+<text class="th" x="380" y="76" text-anchor="middle">计数器定时</text>
+<text class="ts" x="380" y="104" text-anchor="middle">计数器轮询设备号</text>
+<text class="ts" x="380" y="128" text-anchor="middle">控制线中等</text>
+<text class="ta" x="380" y="156" text-anchor="middle">优先级可调</text>
+<rect class="bg" x="500" y="56" width="220" height="120" rx="10"/>
+<text class="th" x="610" y="76" text-anchor="middle">独立请求</text>
+<text class="ts" x="610" y="104" text-anchor="middle">每设备一对请求线</text>
+<text class="ts" x="610" y="128" text-anchor="middle">控制线最多</text>
+<text class="ta" x="610" y="156" text-anchor="middle">最快最灵活</text>
+<rect class="bg" x="40" y="186" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="202" text-anchor="middle" dominant-baseline="middle">本质是在控制线数量和响应速度之间选：设备少用独立请求，多则用链式</text>
+</svg>
+<figcaption>图 2：三种方式的差别，归根到底是愿意为仲裁拉多少根线</figcaption>
+</figure>'''
+
+FIG_PCIE = '''<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：PCIe 的三层协议结构与点对点 lane 连接">
+<text class="th" x="380" y="34" text-anchor="middle">PCIe：分层协议 + 点对点串行</text>
+<rect class="b1" x="60" y="60" width="220" height="36" rx="7"/>
+<text class="ts" x="170" y="78" text-anchor="middle" dominant-baseline="middle">事务层 TLP</text>
+<rect class="b2" x="60" y="102" width="220" height="36" rx="7"/>
+<text class="ts" x="170" y="120" text-anchor="middle" dominant-baseline="middle">数据链路层 DLLP</text>
+<rect class="b3" x="60" y="144" width="220" height="36" rx="7"/>
+<text class="ts" x="170" y="162" text-anchor="middle" dominant-baseline="middle">物理层 lane</text>
+<rect class="b5" x="420" y="60" width="120" height="36" rx="7"/>
+<text class="ts" x="480" y="78" text-anchor="middle" dominant-baseline="middle">设备 A</text>
+<line class="l" x1="540" y1="70" x2="600" y2="70"/>
+<line class="l" x1="540" y1="86" x2="600" y2="86"/>
+<rect class="b5" x="600" y="60" width="120" height="36" rx="7"/>
+<text class="ts" x="660" y="78" text-anchor="middle" dominant-baseline="middle">设备 B</text>
+<text class="tm" x="570" y="112" text-anchor="middle">x1 / x4 / x16</text>
+<text class="ts" x="570" y="140" text-anchor="middle">每条 lane 是独立差分对</text>
+<text class="ts" x="570" y="164" text-anchor="middle">lane 数决定带宽</text>
+<rect class="bg" x="40" y="186" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="204" text-anchor="middle" dominant-baseline="middle">并行总线受时钟偏移（skew）限制，频率提不上去</text>
+<text class="ts" x="380" y="224" text-anchor="middle" dominant-baseline="middle">串行点对点每条 lane 自带时钟恢复，所以能跑到很高的速率</text>
+</svg>
+<figcaption>图 2：并行转串行不是倒退——少几根线换来的是高得多的频率</figcaption>
+</figure>'''
+
 write(
  'cpu/pipeline','进阶',['流水线','吞吐率','加速比','时空图'],
  '指令流水线的并行思想、时空图、吞吐率与加速比计算，以及理想流水线的性能上限。',
@@ -12,7 +161,12 @@ write(
  [
   ('## 一、基本公式',
    '```text\n总周期数 = k + (n - 1)      （k 段，n 条指令）\n吞吐率 TP = n / [ (k + n - 1) × T ]\n加速比 S = 非流水时间 / 流水时间 = n×k / (k+n-1)\n效率 E = S / k\n```\n\n'
-   '当 n 很大时，加速比趋近 k，吞吐率趋近 `1/T`。'),
+   '当 n 很大时，加速比趋近 k，吞吐率趋近 `1/T`。\n\n'
+   + FIG_PIPELINE_CHART + '\n\n'
+   '时空图把公式里的 `k + (n-1)` 变得一目了然：图中 5 段流水线跑 5 条指令，'
+   '总共 `5 + 4 = 9` 个周期。\n\n'
+   '**前 4 个周期在填充、后 4 个在排空**，只有中间几个周期是五个阶段都在干活的满负荷状态。'
+   '这正是"n 要足够大加速比才接近 k"的直观原因——指令越少，填充排空的开销占比越高。'),
   ('## 二、时空图',
    '每条指令占一行，每个阶段占一列，右移一行表示晚一个周期进入流水线。\n\n'
    '> [!TIP] 考试画法\n> 横轴为时间，纵轴为指令序号；标出每个周期各阶段处理的指令编号。'),
@@ -81,7 +235,13 @@ write(
    '| WAR | 读后写，乱序中需处理 |\n'
    '| WAW | 写后写，乱序中需处理 |\n\n'
    '**转发（旁路）**：把 ALU 结果直接送到下一条指令的输入，不必等写回。\n\n'
-   '**Load-use 冒险**：load 的数据在 MEM 阶段末才可用，转发也无法完全消除，通常需暂停一个周期。'),
+   '**Load-use 冒险**：load 的数据在 MEM 阶段末才可用，转发也无法完全消除，通常需暂停一个周期。\n\n'
+   + FIG_FORWARDING + '\n\n'
+   '两者的区别值得想清楚：**转发解决的是"结果已经算出来了，只是还没写回寄存器"**——'
+   '把它从流水线寄存器直接旁路到 ALU 输入即可。\n\n'
+   '而 load-use 的问题是**数据压根还没取回来**：load 要到 MEM 阶段末尾才拿到数据，'
+   '而下一条指令的 EX 阶段在同一个周期就需要它，时间上根本来不及。'
+   '所以只能插一个气泡（或由编译器调度一条无关指令填进去）。'),
   ('## 三、控制冒险',
    '分支结果未确定时不知道下一条取哪条指令。\n\n'
    '解决：\n\n'
@@ -145,6 +305,9 @@ write(
    '| 计数器查询 | 优先级可调整，速度较慢 |\n'
    '| 独立请求 | 速度快，控制线多 |\n'
    '| 分布式（CSMA/CD 等） | 无中心仲裁，冲突需检测与重传 |\n\n'
+   + FIG_ARBITRATION + '\n\n'
+   '三种集中式方式的差别，归根到底是**愿意为仲裁拉多少根控制线**：链式查询只要一根链式信号线，'
+   '代价是优先级被物理位置写死；独立请求给每个设备一对请求/响应线，最快最灵活，但设备一多线就爆炸。\n\n'
    '> [!NOTE] 公平性与优先级\n> 固定优先级可能让低优先级设备长期饿死，需要轮询或老化机制。'),
   ('## 二、同步与异步时序',
    '同步总线：所有设备按同一时钟，传输在固定时钟周期内完成。优点简单高速；缺点慢设备要插入等待周期。\n\n'
@@ -204,7 +367,12 @@ write(
   '带宽由 lane 数、编码效率与代际速率决定。'],
  [
   ('## 一、为什么从并行转串行',
-   '并行总线在高频下 encounter 时钟偏移与串扰，提升频率困难。串行差分信号抗干扰好，可用更高速率，并通过多 lane 扩展带宽。'),
+   '并行总线在高频下会遇到**时钟偏移（skew）**与串扰：多根数据线的信号到达时间不完全一致，'
+   '频率越高，这个偏差占一个时钟周期的比例就越大，最终无法再提速。\n\n'
+   + FIG_PCIE + '\n\n'
+   '串行差分信号换了个思路：**不再依赖一根公共时钟线**，而是从数据流里恢复时钟，'
+   '于是没有了偏移问题，单条链路的速率可以做得很高；带宽不够就加 lane（x1 / x4 / x16）。\n\n'
+   '所以"从并行转串行"不是倒退——用更少的线换来高得多的频率，总带宽反而大幅提升。'),
   ('## 二、分层',
    '| 层 | 职责 |\n| --- | --- |\n'
    '| 事务层 | 读写请求、完成包、地址路由 |\n'

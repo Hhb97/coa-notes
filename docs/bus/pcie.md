@@ -13,7 +13,36 @@ summary: PCIe 的分层结构、链路与带宽计算，以及为什么现代高
 
 ## 一、为什么从并行转串行
 
-并行总线在高频下 encounter 时钟偏移与串扰，提升频率困难。串行差分信号抗干扰好，可用更高速率，并通过多 lane 扩展带宽。
+并行总线在高频下会遇到**时钟偏移（skew）**与串扰：多根数据线的信号到达时间不完全一致，频率越高，这个偏差占一个时钟周期的比例就越大，最终无法再提速。
+
+<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：PCIe 的三层协议结构与点对点 lane 连接">
+<text class="th" x="380" y="34" text-anchor="middle">PCIe：分层协议 + 点对点串行</text>
+<rect class="b1" x="60" y="60" width="220" height="36" rx="7"/>
+<text class="ts" x="170" y="78" text-anchor="middle" dominant-baseline="middle">事务层 TLP</text>
+<rect class="b2" x="60" y="102" width="220" height="36" rx="7"/>
+<text class="ts" x="170" y="120" text-anchor="middle" dominant-baseline="middle">数据链路层 DLLP</text>
+<rect class="b3" x="60" y="144" width="220" height="36" rx="7"/>
+<text class="ts" x="170" y="162" text-anchor="middle" dominant-baseline="middle">物理层 lane</text>
+<rect class="b5" x="420" y="60" width="120" height="36" rx="7"/>
+<text class="ts" x="480" y="78" text-anchor="middle" dominant-baseline="middle">设备 A</text>
+<line class="l" x1="540" y1="70" x2="600" y2="70"/>
+<line class="l" x1="540" y1="86" x2="600" y2="86"/>
+<rect class="b5" x="600" y="60" width="120" height="36" rx="7"/>
+<text class="ts" x="660" y="78" text-anchor="middle" dominant-baseline="middle">设备 B</text>
+<text class="tm" x="570" y="112" text-anchor="middle">x1 / x4 / x16</text>
+<text class="ts" x="570" y="140" text-anchor="middle">每条 lane 是独立差分对</text>
+<text class="ts" x="570" y="164" text-anchor="middle">lane 数决定带宽</text>
+<rect class="bg" x="40" y="186" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="204" text-anchor="middle" dominant-baseline="middle">并行总线受时钟偏移（skew）限制，频率提不上去</text>
+<text class="ts" x="380" y="224" text-anchor="middle" dominant-baseline="middle">串行点对点每条 lane 自带时钟恢复，所以能跑到很高的速率</text>
+</svg>
+<figcaption>图 2：并行转串行不是倒退——少几根线换来的是高得多的频率</figcaption>
+</figure>
+
+串行差分信号换了个思路：**不再依赖一根公共时钟线**，而是从数据流里恢复时钟，于是没有了偏移问题，单条链路的速率可以做得很高；带宽不够就加 lane（x1 / x4 / x16）。
+
+所以"从并行转串行"不是倒退——用更少的线换来高得多的频率，总带宽反而大幅提升。
 
 <figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：PCIe 分层与多 lane 结构">

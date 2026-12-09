@@ -23,6 +23,83 @@ summary: 指令流水线的并行思想、时空图、吞吐率与加速比计�
 当 n 很大时，加速比趋近 k，吞吐率趋近 `1/T`。
 
 <figure class="fig">
+<svg viewBox="0 0 760 274" class="dg" role="img" aria-label="图 2：五条指令在五段流水线上的时空图">
+<text class="th" x="380" y="34" text-anchor="middle">时空图：5 条指令，9 个周期跑完</text>
+<text class="ts" x="160" y="62" text-anchor="middle">1</text>
+<text class="ts" x="220" y="62" text-anchor="middle">2</text>
+<text class="ts" x="280" y="62" text-anchor="middle">3</text>
+<text class="ts" x="340" y="62" text-anchor="middle">4</text>
+<text class="ts" x="400" y="62" text-anchor="middle">5</text>
+<text class="ts" x="460" y="62" text-anchor="middle">6</text>
+<text class="ts" x="520" y="62" text-anchor="middle">7</text>
+<text class="ts" x="580" y="62" text-anchor="middle">8</text>
+<text class="ts" x="640" y="62" text-anchor="middle">9</text>
+<text class="ts" x="40" y="84" dominant-baseline="middle">I1</text>
+<rect class="b1" x="130" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="160" y="84" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="190" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="220" y="84" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="250" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="280" y="84" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="310" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="340" y="84" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="370" y="70" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="84" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="116" dominant-baseline="middle">I2</text>
+<rect class="b1" x="190" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="220" y="116" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="250" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="280" y="116" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="310" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="340" y="116" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="370" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="116" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="430" y="102" width="60" height="28" rx="5"/>
+<text class="tm" x="460" y="116" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="148" dominant-baseline="middle">I3</text>
+<rect class="b1" x="250" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="280" y="148" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="310" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="340" y="148" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="370" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="148" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="430" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="460" y="148" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="490" y="134" width="60" height="28" rx="5"/>
+<text class="tm" x="520" y="148" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="180" dominant-baseline="middle">I4</text>
+<rect class="b1" x="310" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="340" y="180" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="370" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="180" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="430" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="460" y="180" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="490" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="520" y="180" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="550" y="166" width="60" height="28" rx="5"/>
+<text class="tm" x="580" y="180" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="212" dominant-baseline="middle">I5</text>
+<rect class="b1" x="370" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="400" y="212" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b2" x="430" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="460" y="212" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="490" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="520" y="212" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b5" x="550" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="580" y="212" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b4" x="610" y="198" width="60" height="28" rx="5"/>
+<text class="tm" x="640" y="212" text-anchor="middle" dominant-baseline="middle">WB</text>
+<rect class="bg" x="40" y="236" width="680" height="28" rx="9"/>
+<text class="ts" x="380" y="250" text-anchor="middle" dominant-baseline="middle">前 4 个周期在填充，后 4 个在排空，中间才是满负荷</text>
+</svg>
+<figcaption>图 2：总周期数 = k + (n-1)，图里就是 5 + 4 = 9</figcaption>
+</figure>
+
+时空图把公式里的 `k + (n-1)` 变得一目了然：图中 5 段流水线跑 5 条指令，总共 `5 + 4 = 9` 个周期。
+
+**前 4 个周期在填充、后 4 个在排空**，只有中间几个周期是五个阶段都在干活的满负荷状态。这正是"n 要足够大加速比才接近 k"的直观原因——指令越少，填充排空的开销占比越高。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：五级流水线，多条指令在不同阶段同时推进">
 <text class="ts" x="380" y="24" text-anchor="middle">流水线提高吞吐，不缩短单条延迟</text>
 <rect class="b1" x="25" y="66" width="120" height="44" rx="9"/>
