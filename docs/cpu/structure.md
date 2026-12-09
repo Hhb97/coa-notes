@@ -20,6 +20,40 @@ summary: CPU 的运算器、控制器与寄存器组织，理解用户可见寄�
 - **中断处理**：异常与外部事件响应。
 
 <figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：取指过程中 PC、MAR、主存、MDR、IR 的接力">
+<text class="th" x="380" y="34" text-anchor="middle">取指：五个寄存器的接力</text>
+<rect class="b1" x="30" y="80" width="120" height="46" rx="9"/>
+<text class="tb" x="90" y="96" text-anchor="middle" dominant-baseline="middle">PC</text>
+<text class="ts" x="90" y="116" text-anchor="middle" dominant-baseline="middle">指令地址</text>
+<line class="l" x1="150" y1="103" x2="175" y2="103" marker-end="url(#arr)"/>
+<rect class="b2" x="175" y="80" width="120" height="46" rx="9"/>
+<text class="tb" x="235" y="96" text-anchor="middle" dominant-baseline="middle">MAR</text>
+<text class="ts" x="235" y="116" text-anchor="middle" dominant-baseline="middle">送地址</text>
+<line class="l" x1="295" y1="103" x2="320" y2="103" marker-end="url(#arr)"/>
+<rect class="b3" x="320" y="80" width="130" height="46" rx="9"/>
+<text class="tb" x="385" y="96" text-anchor="middle" dominant-baseline="middle">主存</text>
+<text class="ts" x="385" y="116" text-anchor="middle" dominant-baseline="middle">按地址读</text>
+<line class="l" x1="450" y1="103" x2="475" y2="103" marker-end="url(#arr)"/>
+<rect class="b2" x="475" y="80" width="120" height="46" rx="9"/>
+<text class="tb" x="535" y="96" text-anchor="middle" dominant-baseline="middle">MDR</text>
+<text class="ts" x="535" y="116" text-anchor="middle" dominant-baseline="middle">接数据</text>
+<line class="la" x1="595" y1="103" x2="620" y2="103" marker-end="url(#arr-a)"/>
+<rect class="b5" x="620" y="80" width="110" height="46" rx="9"/>
+<text class="tb" x="675" y="96" text-anchor="middle" dominant-baseline="middle">IR</text>
+<text class="ts" x="675" y="116" text-anchor="middle" dominant-baseline="middle">存指令</text>
+<text class="ta" x="380" y="158" text-anchor="middle">之后 PC 自动加一个指令长度，指向下一条</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">MAR 和 MDR 是 CPU 与主存之间的唯一接口，所有访存都走它们</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">IR 里的操作码送译码器，地址码参与后续的有效地址计算</text>
+</svg>
+<figcaption>图 2：每条指令的开头都是这五步，区别只在后面怎么执行</figcaption>
+</figure>
+
+取指是每条指令都要走的开头，正好能看清几个关键寄存器的分工：`PC` 给出地址 → `MAR` 把地址送上地址总线 → 主存读出内容 → `MDR` 接住数据 → 送进 `IR`。
+
+**`MAR` 和 `MDR` 是 CPU 与主存之间的唯一接口**，所有访存都要经过它们，这也是为什么它们的位宽分别决定了**可寻址空间**和**一次能取多少数据**。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：CPU 主要组成，控制器与数据通路协同工作">
 <text class="ts" x="380" y="24" text-anchor="middle">CPU 不只做计算，还要控制时序</text>
 <rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>

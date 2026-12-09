@@ -25,6 +25,36 @@ summary: 指令字长、操作码与地址码的组织方式，以及立即数�
 地址数越多，表达力越强，但指令字越长。
 
 <figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：几种寻址方式取到操作数需要的访存次数">
+<text class="th" x="380" y="34" text-anchor="middle">寻址方式的差别，就是「取到操作数要访存几次」</text>
+<text class="ts" x="40" y="75" dominant-baseline="middle">立即数</text>
+<rect class="b2" x="170" y="60" width="200" height="30" rx="7"/>
+<text class="tm" x="270" y="75" text-anchor="middle" dominant-baseline="middle">操作数就在指令里</text>
+<text class="ta" x="400" y="75" dominant-baseline="middle">0 次访存</text>
+<text class="ts" x="40" y="111" dominant-baseline="middle">寄存器</text>
+<rect class="b2" x="170" y="96" width="200" height="30" rx="7"/>
+<text class="tm" x="270" y="111" text-anchor="middle" dominant-baseline="middle">操作数在寄存器</text>
+<text class="ta" x="400" y="111" dominant-baseline="middle">0 次访存</text>
+<text class="ts" x="40" y="147" dominant-baseline="middle">直接</text>
+<rect class="b3" x="170" y="132" width="200" height="30" rx="7"/>
+<text class="tm" x="270" y="147" text-anchor="middle" dominant-baseline="middle">EA = A</text>
+<text class="ta" x="400" y="147" dominant-baseline="middle">1 次访存</text>
+<text class="ts" x="40" y="183" dominant-baseline="middle">间接</text>
+<rect class="b4" x="170" y="168" width="200" height="30" rx="7"/>
+<text class="tm" x="270" y="183" text-anchor="middle" dominant-baseline="middle">EA = M[A]</text>
+<text class="ta" x="400" y="183" dominant-baseline="middle">2 次访存</text>
+<rect class="bg" x="40" y="196" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">访存次数直接决定指令执行时间，这是寻址方式选型的核心权衡</text>
+<text class="ts" x="380" y="234" text-anchor="middle" dominant-baseline="middle">变址/基址多一次加法但不多访存，所以常用于数组和重定位</text>
+</svg>
+<figcaption>图 2：间接寻址最灵活也最慢——每多一层间接就多一次访存</figcaption>
+</figure>
+
+**寻址方式之间的真正差别，是取到操作数要访存几次。** 立即数和寄存器寻址不访存，直接寻址访存一次，间接寻址两次——每多一层间接就多一次访存，这是实打实的时间代价。
+
+变址和基址寻址则是个折中：它们多做一次加法（EA = 基址 + 偏移），但**不增加访存次数**，所以特别适合数组遍历和程序重定位。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：寻址方式把形式地址变成有效地址">
 <text class="ts" x="380" y="24" text-anchor="middle">寻址方式解决「操作数在哪」</text>
 <rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>

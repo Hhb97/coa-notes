@@ -20,6 +20,40 @@ summary: 取指—译码—执行—访存—写回的完整指令周期，以�
 一个指令周期包含：取指周期 → 间址周期（若需）→ 执行周期 → 中断周期（若有）。
 
 <figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：单周期、多周期与流水线三种实现对时钟的利用方式">
+<text class="th" x="380" y="34" text-anchor="middle">同样五个阶段，三种实现的时钟利用完全不同</text>
+<text class="ts" x="40" y="75" dominant-baseline="middle">单周期</text>
+<rect class="b4" x="150" y="58" width="560" height="34" rx="7"/>
+<text class="ts" x="430" y="75" text-anchor="middle" dominant-baseline="middle">一条指令 = 一个长时钟周期（被最慢指令拖累）</text>
+<text class="ts" x="40" y="129" dominant-baseline="middle">多周期</text>
+<rect class="b3" x="150" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="202" y="129" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b3" x="265" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="317" y="129" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="380" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="432" y="129" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b3" x="495" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="547" y="129" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b3" x="610" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="662" y="129" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="183" dominant-baseline="middle">流水线</text>
+<rect class="b2" x="150" y="166" width="560" height="34" rx="7"/>
+<text class="ts" x="430" y="183" text-anchor="middle" dominant-baseline="middle">5 条指令分别处于 IF/ID/EX/MEM/WB —— 每周期出一个结果</text>
+<rect class="bg" x="40" y="212" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="227" text-anchor="middle" dominant-baseline="middle">流水线不缩短单条指令的时间，只提高吞吐</text>
+</svg>
+<figcaption>图 2：单周期浪费在等最慢的那条指令，流水线把空闲填满</figcaption>
+</figure>
+
+**同样是这五个阶段，三种实现对时钟的利用完全不同**：
+
+- **单周期**：所有指令共用一个长周期，时钟频率被最慢的那条指令卡死；
+- **多周期**：拆成多个短周期，时钟能提上去，但一条指令要占好几个周期；
+- **流水线**：五条指令同时在不同阶段，理想情况下每个周期出一个结果。
+
+要特别注意：**流水线并不缩短单条指令的执行时间**（它走完五个阶段的时间没变，甚至因为加了流水线寄存器而略有增加），它提高的是**吞吐**。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：经典五级指令执行通路">
 <text class="ts" x="380" y="24" text-anchor="middle">指令周期由多个阶段串联</text>
 <rect class="b1" x="25" y="66" width="125" height="44" rx="9"/>

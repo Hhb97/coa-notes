@@ -2,6 +2,142 @@
 """组成原理：指令系统 3 篇 + CPU 结构与控制器 2 篇。"""
 from pagegen import write, fig
 
+# 页内第二张图：手写 SVG（pagegen.fig 只支持单行方块流程图）。
+# 注意 <figure> 内部不能有空行，check.py 会校验。
+FIG_ADDRESSING = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：几种寻址方式取到操作数需要的访存次数">
+<text class="th" x="380" y="34" text-anchor="middle">寻址方式的差别，就是「取到操作数要访存几次」</text>
+<text class="ts" x="40" y="75" dominant-baseline="middle">立即数</text>
+<rect class="b2" x="170" y="60" width="200" height="30" rx="7"/>
+<text class="tm" x="270" y="75" text-anchor="middle" dominant-baseline="middle">操作数就在指令里</text>
+<text class="ta" x="400" y="75" dominant-baseline="middle">0 次访存</text>
+<text class="ts" x="40" y="111" dominant-baseline="middle">寄存器</text>
+<rect class="b2" x="170" y="96" width="200" height="30" rx="7"/>
+<text class="tm" x="270" y="111" text-anchor="middle" dominant-baseline="middle">操作数在寄存器</text>
+<text class="ta" x="400" y="111" dominant-baseline="middle">0 次访存</text>
+<text class="ts" x="40" y="147" dominant-baseline="middle">直接</text>
+<rect class="b3" x="170" y="132" width="200" height="30" rx="7"/>
+<text class="tm" x="270" y="147" text-anchor="middle" dominant-baseline="middle">EA = A</text>
+<text class="ta" x="400" y="147" dominant-baseline="middle">1 次访存</text>
+<text class="ts" x="40" y="183" dominant-baseline="middle">间接</text>
+<rect class="b4" x="170" y="168" width="200" height="30" rx="7"/>
+<text class="tm" x="270" y="183" text-anchor="middle" dominant-baseline="middle">EA = M[A]</text>
+<text class="ta" x="400" y="183" dominant-baseline="middle">2 次访存</text>
+<rect class="bg" x="40" y="196" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">访存次数直接决定指令执行时间，这是寻址方式选型的核心权衡</text>
+<text class="ts" x="380" y="234" text-anchor="middle" dominant-baseline="middle">变址/基址多一次加法但不多访存，所以常用于数组和重定位</text>
+</svg>
+<figcaption>图 2：间接寻址最灵活也最慢——每多一层间接就多一次访存</figcaption>
+</figure>'''
+
+FIG_MICRO_OP = '''<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：现代 x86 把 CISC 指令译码成微操作，再用 RISC 式流水线执行">
+<text class="th" x="380" y="34" text-anchor="middle">现代 x86：外面 CISC，里面 RISC</text>
+<rect class="b3" x="40" y="80" width="170" height="50" rx="9"/>
+<text class="tb" x="125" y="96" text-anchor="middle" dominant-baseline="middle">CISC 指令</text>
+<text class="ts" x="125" y="116" text-anchor="middle" dominant-baseline="middle">变长、复杂</text>
+<line class="l" x1="210" y1="105" x2="250" y2="105" marker-end="url(#arr)"/>
+<rect class="b5" x="250" y="80" width="180" height="50" rx="9"/>
+<text class="tb" x="340" y="96" text-anchor="middle" dominant-baseline="middle">译码器</text>
+<text class="ts" x="340" y="116" text-anchor="middle" dominant-baseline="middle">拆成微操作</text>
+<line class="la" x1="430" y1="95" x2="470" y2="72" marker-end="url(#arr-a)"/>
+<line class="la" x1="430" y1="105" x2="470" y2="110" marker-end="url(#arr-a)"/>
+<line class="la" x1="430" y1="115" x2="470" y2="148" marker-end="url(#arr-a)"/>
+<rect class="b2" x="470" y="56" width="130" height="32" rx="7"/>
+<text class="ts" x="535" y="72" text-anchor="middle" dominant-baseline="middle">μop 1</text>
+<rect class="b2" x="470" y="94" width="130" height="32" rx="7"/>
+<text class="ts" x="535" y="110" text-anchor="middle" dominant-baseline="middle">μop 2</text>
+<rect class="b2" x="470" y="132" width="130" height="32" rx="7"/>
+<text class="ts" x="535" y="148" text-anchor="middle" dominant-baseline="middle">μop 3</text>
+<line class="l" x1="600" y1="105" x2="630" y2="105" marker-end="url(#arr)"/>
+<rect class="b1" x="630" y="80" width="110" height="50" rx="9"/>
+<text class="ts" x="685" y="105" text-anchor="middle" dominant-baseline="middle">流水线执行</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">所以「CISC 还是 RISC」在今天更多是指令集层面的区别</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">微架构上，x86 和 ARM 内部都是流水线化的 RISC 风格执行引擎</text>
+</svg>
+<figcaption>图 2：复杂指令被拆成简单微操作，流水线才跑得起来</figcaption>
+</figure>'''
+
+FIG_CYCLE_IMPL = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：单周期、多周期与流水线三种实现对时钟的利用方式">
+<text class="th" x="380" y="34" text-anchor="middle">同样五个阶段，三种实现的时钟利用完全不同</text>
+<text class="ts" x="40" y="75" dominant-baseline="middle">单周期</text>
+<rect class="b4" x="150" y="58" width="560" height="34" rx="7"/>
+<text class="ts" x="430" y="75" text-anchor="middle" dominant-baseline="middle">一条指令 = 一个长时钟周期（被最慢指令拖累）</text>
+<text class="ts" x="40" y="129" dominant-baseline="middle">多周期</text>
+<rect class="b3" x="150" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="202" y="129" text-anchor="middle" dominant-baseline="middle">IF</text>
+<rect class="b3" x="265" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="317" y="129" text-anchor="middle" dominant-baseline="middle">ID</text>
+<rect class="b3" x="380" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="432" y="129" text-anchor="middle" dominant-baseline="middle">EX</text>
+<rect class="b3" x="495" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="547" y="129" text-anchor="middle" dominant-baseline="middle">MEM</text>
+<rect class="b3" x="610" y="112" width="105" height="34" rx="7"/>
+<text class="tm" x="662" y="129" text-anchor="middle" dominant-baseline="middle">WB</text>
+<text class="ts" x="40" y="183" dominant-baseline="middle">流水线</text>
+<rect class="b2" x="150" y="166" width="560" height="34" rx="7"/>
+<text class="ts" x="430" y="183" text-anchor="middle" dominant-baseline="middle">5 条指令分别处于 IF/ID/EX/MEM/WB —— 每周期出一个结果</text>
+<rect class="bg" x="40" y="212" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="227" text-anchor="middle" dominant-baseline="middle">流水线不缩短单条指令的时间，只提高吞吐</text>
+</svg>
+<figcaption>图 2：单周期浪费在等最慢的那条指令，流水线把空闲填满</figcaption>
+</figure>'''
+
+FIG_FETCH_REGS = '''<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：取指过程中 PC、MAR、主存、MDR、IR 的接力">
+<text class="th" x="380" y="34" text-anchor="middle">取指：五个寄存器的接力</text>
+<rect class="b1" x="30" y="80" width="120" height="46" rx="9"/>
+<text class="tb" x="90" y="96" text-anchor="middle" dominant-baseline="middle">PC</text>
+<text class="ts" x="90" y="116" text-anchor="middle" dominant-baseline="middle">指令地址</text>
+<line class="l" x1="150" y1="103" x2="175" y2="103" marker-end="url(#arr)"/>
+<rect class="b2" x="175" y="80" width="120" height="46" rx="9"/>
+<text class="tb" x="235" y="96" text-anchor="middle" dominant-baseline="middle">MAR</text>
+<text class="ts" x="235" y="116" text-anchor="middle" dominant-baseline="middle">送地址</text>
+<line class="l" x1="295" y1="103" x2="320" y2="103" marker-end="url(#arr)"/>
+<rect class="b3" x="320" y="80" width="130" height="46" rx="9"/>
+<text class="tb" x="385" y="96" text-anchor="middle" dominant-baseline="middle">主存</text>
+<text class="ts" x="385" y="116" text-anchor="middle" dominant-baseline="middle">按地址读</text>
+<line class="l" x1="450" y1="103" x2="475" y2="103" marker-end="url(#arr)"/>
+<rect class="b2" x="475" y="80" width="120" height="46" rx="9"/>
+<text class="tb" x="535" y="96" text-anchor="middle" dominant-baseline="middle">MDR</text>
+<text class="ts" x="535" y="116" text-anchor="middle" dominant-baseline="middle">接数据</text>
+<line class="la" x1="595" y1="103" x2="620" y2="103" marker-end="url(#arr-a)"/>
+<rect class="b5" x="620" y="80" width="110" height="46" rx="9"/>
+<text class="tb" x="675" y="96" text-anchor="middle" dominant-baseline="middle">IR</text>
+<text class="ts" x="675" y="116" text-anchor="middle" dominant-baseline="middle">存指令</text>
+<text class="ta" x="380" y="158" text-anchor="middle">之后 PC 自动加一个指令长度，指向下一条</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">MAR 和 MDR 是 CPU 与主存之间的唯一接口，所有访存都走它们</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">IR 里的操作码送译码器，地址码参与后续的有效地址计算</text>
+</svg>
+<figcaption>图 2：每条指令的开头都是这五步，区别只在后面怎么执行</figcaption>
+</figure>'''
+
+FIG_CONTROLLER = '''<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：硬布线控制器用组合逻辑算出信号，微程序控制器查微指令存储器">
+<text class="th" x="380" y="34" text-anchor="middle">两种控制器：算出来 vs 查出来</text>
+<rect class="bg" x="40" y="56" width="330" height="120" rx="10"/>
+<text class="th" x="205" y="76" text-anchor="middle">硬布线</text>
+<rect class="b2" x="60" y="90" width="290" height="32" rx="7"/>
+<text class="ts" x="205" y="106" text-anchor="middle" dominant-baseline="middle">操作码 + 节拍 → 组合逻辑</text>
+<rect class="b2" x="60" y="128" width="290" height="32" rx="7"/>
+<text class="ts" x="205" y="144" text-anchor="middle" dominant-baseline="middle">直接输出控制信号</text>
+<text class="ta" x="205" y="168" text-anchor="middle">快，但改指令要改电路</text>
+<rect class="bg" x="390" y="56" width="330" height="120" rx="10"/>
+<text class="th" x="555" y="76" text-anchor="middle">微程序</text>
+<rect class="b3" x="410" y="90" width="290" height="32" rx="7"/>
+<text class="ts" x="555" y="106" text-anchor="middle" dominant-baseline="middle">操作码 → 微程序入口</text>
+<rect class="b3" x="410" y="128" width="290" height="32" rx="7"/>
+<text class="ts" x="555" y="144" text-anchor="middle" dominant-baseline="middle">逐条读微指令出信号</text>
+<text class="ta" x="555" y="168" text-anchor="middle">慢一拍，但改指令只改存储</text>
+<rect class="bg" x="40" y="186" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="202" text-anchor="middle" dominant-baseline="middle">RISC 指令少且规整，适合硬布线；CISC 指令多且复杂，适合微程序</text>
+</svg>
+<figcaption>图 2：一个把控制逻辑固化进电路，一个把它变成可改写的"程序"</figcaption>
+</figure>'''
+
 write(
  'instruction/format','基础',['指令格式','寻址方式','操作码','地址码'],
  '指令字长、操作码与地址码的组织方式，以及立即数、直接、间接、寄存器、变址等常见寻址方式。',
@@ -16,7 +152,12 @@ write(
    '- 一地址：另一个操作数隐含在累加器；\n'
    '- 二地址：`A1 ← A1 op A2`；\n'
    '- 三地址：`A1 ← A2 op A3`，不破坏源操作数。\n\n'
-   '地址数越多，表达力越强，但指令字越长。'),
+   '地址数越多，表达力越强，但指令字越长。\n\n'
+   + FIG_ADDRESSING + '\n\n'
+   '**寻址方式之间的真正差别，是取到操作数要访存几次。** 立即数和寄存器寻址不访存，'
+   '直接寻址访存一次，间接寻址两次——每多一层间接就多一次访存，这是实打实的时间代价。\n\n'
+   '变址和基址寻址则是个折中：它们多做一次加法（EA = 基址 + 偏移），但**不增加访存次数**，'
+   '所以特别适合数组遍历和程序重定位。'),
   ('## 二、常见寻址方式',
    '| 方式 | 有效地址 EA | 特点 |\n| --- | --- | --- |\n'
    '| 立即数 | 操作数在指令中 | 最快，范围受限 |\n'
@@ -86,7 +227,12 @@ write(
    '| 访存 | 多数指令可访存 | 只有 load/store |\n'
    '| 寄存器 | 较少 | 较多 |\n'
    '| 硬件控制 | 微程序为主 | 硬布线为主 |\n'
-   '| 代码密度 | 高 | 较低（但 Thumb 等改善） |'),
+   '| 代码密度 | 高 | 较低（但 Thumb 等改善） |\n\n'
+   + FIG_MICRO_OP + '\n\n'
+   '这张表描述的是**指令集层面**的差异。但现代 x86 在微架构上早就不是传统 CISC 了：'
+   '取指之后先由译码器把一条复杂指令**拆成若干条微操作（μop）**，后端再用典型的 RISC 式流水线执行。\n\n'
+   '所以今天说"x86 是 CISC、ARM 是 RISC"，指的是**对外暴露的指令集**；'
+   '两者内部的执行引擎长得相当像。'),
   ('## 二、为什么 RISC 便于流水线',
    '定长指令让取指与译码阶段规整；load/store 让访存集中在特定阶段；大量寄存器减少访存冲突。\n\n'
    '这些特点降低了控制复杂度，为提高主频与深流水线创造条件。'),
@@ -143,7 +289,14 @@ write(
  [
   ('## 一、周期层级',
    '```text\n指令周期 > 机器周期 > 时钟周期\n```\n\n'
-   '一个指令周期包含：取指周期 → 间址周期（若需）→ 执行周期 → 中断周期（若有）。'),
+   '一个指令周期包含：取指周期 → 间址周期（若需）→ 执行周期 → 中断周期（若有）。\n\n'
+   + FIG_CYCLE_IMPL + '\n\n'
+   '**同样是这五个阶段，三种实现对时钟的利用完全不同**：\n\n'
+   '- **单周期**：所有指令共用一个长周期，时钟频率被最慢的那条指令卡死；\n'
+   '- **多周期**：拆成多个短周期，时钟能提上去，但一条指令要占好几个周期；\n'
+   '- **流水线**：五条指令同时在不同阶段，理想情况下每个周期出一个结果。\n\n'
+   '要特别注意：**流水线并不缩短单条指令的执行时间**（它走完五个阶段的时间没变，甚至因为'
+   '加了流水线寄存器而略有增加），它提高的是**吞吐**。'),
   ('## 二、五阶段通路',
    '1. **IF** 取指：PC → 指令存储器，PC+4；\n'
    '2. **ID** 译码/读寄存器：解析 opcode，读 Rs/Rt；\n'
@@ -210,7 +363,12 @@ write(
    '- **操作控制**：产生控制信号；\n'
    '- **时间控制**：时序与节拍；\n'
    '- **数据加工**：ALU 执行算术逻辑运算；\n'
-   '- **中断处理**：异常与外部事件响应。'),
+   '- **中断处理**：异常与外部事件响应。\n\n'
+   + FIG_FETCH_REGS + '\n\n'
+   '取指是每条指令都要走的开头，正好能看清几个关键寄存器的分工：'
+   '`PC` 给出地址 → `MAR` 把地址送上地址总线 → 主存读出内容 → `MDR` 接住数据 → 送进 `IR`。\n\n'
+   '**`MAR` 和 `MDR` 是 CPU 与主存之间的唯一接口**，所有访存都要经过它们，'
+   '这也是为什么它们的位宽分别决定了**可寻址空间**和**一次能取多少数据**。'),
   ('## 二、关键寄存器',
    '| 寄存器 | 作用 |\n| --- | --- |\n'
    '| PC | 下一条指令地址 |\n'
@@ -269,7 +427,13 @@ write(
  [
   ('## 一、控制器的输入与输出',
    '输入：指令操作码、时钟/节拍、状态标志、中断请求。\n\n'
-   '输出：PC 写使能、寄存器读写选择、ALU 操作码、存储器读写、总线选择等。'),
+   '输出：PC 写使能、寄存器读写选择、ALU 操作码、存储器读写、总线选择等。\n\n'
+   + FIG_CONTROLLER + '\n\n'
+   '两种实现的本质差别是**控制信号从哪来**：硬布线用组合逻辑**当场算出来**，'
+   '微程序从微指令存储器里**查出来**。\n\n'
+   '这决定了各自的取舍：硬布线快一拍，但指令集一改就得重新设计电路；'
+   '微程序多一次微指令访存所以慢，但改指令只是改存储内容。'
+   '所以 RISC（指令少而规整）多用硬布线，CISC（指令多而复杂）多用微程序。'),
   ('## 二、硬布线控制器',
    '用逻辑门/PLA 实现：`控制信号 = f(操作码, 节拍, 状态)`。\n\n'
    '优点：速度快；缺点：指令或时序改动要重新设计电路。适合指令少且规整的 RISC。'),

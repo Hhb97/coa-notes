@@ -23,6 +23,39 @@ summary: CISC 与 RISC 的设计哲学差异，以及为什么现代 x86 与 ARM
 | 代码密度 | 高 | 较低（但 Thumb 等改善） |
 
 <figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：现代 x86 把 CISC 指令译码成微操作，再用 RISC 式流水线执行">
+<text class="th" x="380" y="34" text-anchor="middle">现代 x86：外面 CISC，里面 RISC</text>
+<rect class="b3" x="40" y="80" width="170" height="50" rx="9"/>
+<text class="tb" x="125" y="96" text-anchor="middle" dominant-baseline="middle">CISC 指令</text>
+<text class="ts" x="125" y="116" text-anchor="middle" dominant-baseline="middle">变长、复杂</text>
+<line class="l" x1="210" y1="105" x2="250" y2="105" marker-end="url(#arr)"/>
+<rect class="b5" x="250" y="80" width="180" height="50" rx="9"/>
+<text class="tb" x="340" y="96" text-anchor="middle" dominant-baseline="middle">译码器</text>
+<text class="ts" x="340" y="116" text-anchor="middle" dominant-baseline="middle">拆成微操作</text>
+<line class="la" x1="430" y1="95" x2="470" y2="72" marker-end="url(#arr-a)"/>
+<line class="la" x1="430" y1="105" x2="470" y2="110" marker-end="url(#arr-a)"/>
+<line class="la" x1="430" y1="115" x2="470" y2="148" marker-end="url(#arr-a)"/>
+<rect class="b2" x="470" y="56" width="130" height="32" rx="7"/>
+<text class="ts" x="535" y="72" text-anchor="middle" dominant-baseline="middle">μop 1</text>
+<rect class="b2" x="470" y="94" width="130" height="32" rx="7"/>
+<text class="ts" x="535" y="110" text-anchor="middle" dominant-baseline="middle">μop 2</text>
+<rect class="b2" x="470" y="132" width="130" height="32" rx="7"/>
+<text class="ts" x="535" y="148" text-anchor="middle" dominant-baseline="middle">μop 3</text>
+<line class="l" x1="600" y1="105" x2="630" y2="105" marker-end="url(#arr)"/>
+<rect class="b1" x="630" y="80" width="110" height="50" rx="9"/>
+<text class="ts" x="685" y="105" text-anchor="middle" dominant-baseline="middle">流水线执行</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">所以「CISC 还是 RISC」在今天更多是指令集层面的区别</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">微架构上，x86 和 ARM 内部都是流水线化的 RISC 风格执行引擎</text>
+</svg>
+<figcaption>图 2：复杂指令被拆成简单微操作，流水线才跑得起来</figcaption>
+</figure>
+
+这张表描述的是**指令集层面**的差异。但现代 x86 在微架构上早就不是传统 CISC 了：取指之后先由译码器把一条复杂指令**拆成若干条微操作（μop）**，后端再用典型的 RISC 式流水线执行。
+
+所以今天说"x86 是 CISC、ARM 是 RISC"，指的是**对外暴露的指令集**；两者内部的执行引擎长得相当像。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：现代 x86 把 CISC 指令翻译为 RISC 风格微操作">
 <text class="ts" x="380" y="24" text-anchor="middle">ISA 影响软件，微架构决定实现</text>
 <rect class="b1" x="25" y="66" width="150" height="44" rx="9"/>

@@ -18,6 +18,33 @@ summary: 硬布线控制器与微程序控制器的设计思路、优缺点与�
 输出：PC 写使能、寄存器读写选择、ALU 操作码、存储器读写、总线选择等。
 
 <figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：硬布线控制器用组合逻辑算出信号，微程序控制器查微指令存储器">
+<text class="th" x="380" y="34" text-anchor="middle">两种控制器：算出来 vs 查出来</text>
+<rect class="bg" x="40" y="56" width="330" height="120" rx="10"/>
+<text class="th" x="205" y="76" text-anchor="middle">硬布线</text>
+<rect class="b2" x="60" y="90" width="290" height="32" rx="7"/>
+<text class="ts" x="205" y="106" text-anchor="middle" dominant-baseline="middle">操作码 + 节拍 → 组合逻辑</text>
+<rect class="b2" x="60" y="128" width="290" height="32" rx="7"/>
+<text class="ts" x="205" y="144" text-anchor="middle" dominant-baseline="middle">直接输出控制信号</text>
+<text class="ta" x="205" y="168" text-anchor="middle">快，但改指令要改电路</text>
+<rect class="bg" x="390" y="56" width="330" height="120" rx="10"/>
+<text class="th" x="555" y="76" text-anchor="middle">微程序</text>
+<rect class="b3" x="410" y="90" width="290" height="32" rx="7"/>
+<text class="ts" x="555" y="106" text-anchor="middle" dominant-baseline="middle">操作码 → 微程序入口</text>
+<rect class="b3" x="410" y="128" width="290" height="32" rx="7"/>
+<text class="ts" x="555" y="144" text-anchor="middle" dominant-baseline="middle">逐条读微指令出信号</text>
+<text class="ta" x="555" y="168" text-anchor="middle">慢一拍，但改指令只改存储</text>
+<rect class="bg" x="40" y="186" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="202" text-anchor="middle" dominant-baseline="middle">RISC 指令少且规整，适合硬布线；CISC 指令多且复杂，适合微程序</text>
+</svg>
+<figcaption>图 2：一个把控制逻辑固化进电路，一个把它变成可改写的"程序"</figcaption>
+</figure>
+
+两种实现的本质差别是**控制信号从哪来**：硬布线用组合逻辑**当场算出来**，微程序从微指令存储器里**查出来**。
+
+这决定了各自的取舍：硬布线快一拍，但指令集一改就得重新设计电路；微程序多一次微指令访存所以慢，但改指令只是改存储内容。所以 RISC（指令少而规整）多用硬布线，CISC（指令多而复杂）多用微程序。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：控制器把指令与时序翻译成控制信号">
 <text class="ts" x="380" y="24" text-anchor="middle">控制信号不是数据，而是对数据通路的命令</text>
 <rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>
