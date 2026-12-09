@@ -49,7 +49,55 @@ summary: 奇偶校验、海明码与 CRC 的检错纠错能力，以及 ASCII、
 
 在 k 位数据中插入 r 位校验位，满足：`2^r ≥ k + r + 1`。
 
-校验位放在 2ⁱ 位置（1、2、4、8...），每组覆盖特定位置，出错时由校验结果直接定位错误位。
+校验位放在 2ⁱ 位置（1、2、4、8…），每个校验位覆盖一组特定位置。
+
+<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：海明码把校验位放在 2 的幂次位置上">
+<text class="th" x="380" y="34" text-anchor="middle">海明码：校验位放在 2 的幂次位置</text>
+<rect class="b4" x="50" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="77" y="88" text-anchor="middle" dominant-baseline="middle">P1</text>
+<text class="ts" x="77" y="122" text-anchor="middle">1</text>
+<rect class="b4" x="110" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="137" y="88" text-anchor="middle" dominant-baseline="middle">P2</text>
+<text class="ts" x="137" y="122" text-anchor="middle">2</text>
+<rect class="b2" x="170" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="197" y="88" text-anchor="middle" dominant-baseline="middle">D1</text>
+<text class="ts" x="197" y="122" text-anchor="middle">3</text>
+<rect class="b4" x="230" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="257" y="88" text-anchor="middle" dominant-baseline="middle">P4</text>
+<text class="ts" x="257" y="122" text-anchor="middle">4</text>
+<rect class="b2" x="290" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="317" y="88" text-anchor="middle" dominant-baseline="middle">D2</text>
+<text class="ts" x="317" y="122" text-anchor="middle">5</text>
+<rect class="b2" x="350" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="377" y="88" text-anchor="middle" dominant-baseline="middle">D3</text>
+<text class="ts" x="377" y="122" text-anchor="middle">6</text>
+<rect class="b2" x="410" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="437" y="88" text-anchor="middle" dominant-baseline="middle">D4</text>
+<text class="ts" x="437" y="122" text-anchor="middle">7</text>
+<rect class="b4" x="470" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="497" y="88" text-anchor="middle" dominant-baseline="middle">P8</text>
+<text class="ts" x="497" y="122" text-anchor="middle">8</text>
+<rect class="b2" x="530" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="557" y="88" text-anchor="middle" dominant-baseline="middle">D5</text>
+<text class="ts" x="557" y="122" text-anchor="middle">9</text>
+<rect class="b2" x="590" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="617" y="88" text-anchor="middle" dominant-baseline="middle">D6</text>
+<text class="ts" x="617" y="122" text-anchor="middle">10</text>
+<rect class="b2" x="650" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="677" y="88" text-anchor="middle" dominant-baseline="middle">D7</text>
+<text class="ts" x="677" y="122" text-anchor="middle">11</text>
+<text class="ts" x="380" y="152" text-anchor="middle">P1 管 1,3,5,7,9,11　P2 管 2,3,6,7,10,11　P4 管 4,5,6,7　P8 管 8,9,10,11</text>
+<rect class="bg" x="40" y="168" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="186" text-anchor="middle" dominant-baseline="middle">校验位 P_k 负责：位置编号的二进制里第 k 位为 1 的那些位</text>
+<text class="ts" x="380" y="206" text-anchor="middle" dominant-baseline="middle">所以出错时，把报错的校验位编号加起来，就是出错的位置</text>
+</svg>
+<figcaption>图 2：校验位的位置不是随便选的，它让"错在哪"能被直接算出来</figcaption>
+</figure>
+
+**位置为什么这么选，是整个海明码最值得想明白的一点。** 规则是：校验位 `P_k` 负责所有「位置编号的二进制里第 k 位为 1」的位。比如位置 7 = `0111`，它同时被 P1、P2、P4 覆盖。
+
+这样安排之后，**出错位置可以被直接算出来**：把所有报错的校验位编号加起来就是错误位置。比如 P1 和 P4 报错而 P2 正常，说明出错位置是 `1 + 4 = 5`。不需要逐位比对，这就是校验位必须放在 2 的幂次位置的原因。
 
 > [!TIP] 纠错一位，检错两位
 > 常用海明码可纠正 1 位错误；增加一个总校验位可检测 2 位错误。

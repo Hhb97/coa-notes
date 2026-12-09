@@ -20,6 +20,39 @@ summary: 冯诺依曼结构的五大部件与存储程序思想，以及 MIPS、
 指令与数据同存于存储器，CPU 按程序计数器（PC）取指执行。这就是存储程序原理。
 
 <figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：五大部件，实线为数据流，虚线为控制流">
+<text class="th" x="380" y="34" text-anchor="middle">五大部件：数据流与控制流</text>
+<rect class="b1" x="40" y="110" width="120" height="46" rx="9"/>
+<text class="tb" x="100" y="133" text-anchor="middle" dominant-baseline="middle">输入设备</text>
+<line class="l" x1="160" y1="133" x2="210" y2="133" marker-end="url(#arr)"/>
+<rect class="b2" x="210" y="110" width="150" height="46" rx="9"/>
+<text class="tb" x="285" y="126" text-anchor="middle" dominant-baseline="middle">存储器</text>
+<text class="ts" x="285" y="146" text-anchor="middle" dominant-baseline="middle">指令 + 数据</text>
+<rect class="b3" x="410" y="66" width="150" height="40" rx="8"/>
+<text class="ts" x="485" y="86" text-anchor="middle" dominant-baseline="middle">控制器 · 发信号</text>
+<rect class="b3" x="410" y="130" width="150" height="40" rx="8"/>
+<text class="ts" x="485" y="150" text-anchor="middle" dominant-baseline="middle">运算器 ALU</text>
+<line class="l" x1="360" y1="140" x2="410" y2="150" marker-end="url(#arr)"/>
+<line class="ld" x1="430" y1="106" x2="370" y2="124"/>
+<line class="ld" x1="485" y1="106" x2="485" y2="130"/>
+<line class="l" x1="560" y1="145" x2="610" y2="133" marker-end="url(#arr)"/>
+<rect class="b1" x="610" y="110" width="120" height="46" rx="9"/>
+<text class="tb" x="670" y="133" text-anchor="middle" dominant-baseline="middle">输出设备</text>
+<line class="l" x1="60" y1="196" x2="100" y2="196"/>
+<text class="ts" x="110" y="200" dominant-baseline="middle">数据流</text>
+<line class="ld" x1="210" y1="196" x2="250" y2="196"/>
+<text class="ts" x="260" y="200" dominant-baseline="middle">控制流</text>
+<rect class="bg" x="40" y="212" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="228" text-anchor="middle" dominant-baseline="middle">指令和数据同存于存储器，靠 PC 决定取哪条——这就是存储程序</text>
+</svg>
+<figcaption>图 2：控制器不搬数据，它只发信号指挥别人搬</figcaption>
+</figure>
+
+图里的实线是**数据流**，虚线是**控制流**——这两条线分开看，很多疑惑会自然消失：控制器自己不搬数据，它只发信号指挥运算器和存储器动作。
+
+「指令和数据同存」带来的直接后果是：**计算机无法从内容上区分指令和数据**，靠的是 PC 指向哪里就把哪里当指令。这既是通用性的来源，也是缓冲区溢出攻击能成立的根源。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：冯诺依曼五大部件，指令与数据同存于存储器">
 <text class="ts" x="380" y="24" text-anchor="middle">存储程序 + 程序控制</text>
 <rect class="b1" x="25" y="66" width="120" height="44" rx="9"/>

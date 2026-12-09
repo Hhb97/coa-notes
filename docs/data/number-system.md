@@ -22,6 +22,43 @@ summary: 二进制、八进制与十六进制转换，BCD 码与机器数表示�
 ```
 
 <figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：二进制按位分组直接转换为十六进制和八进制">
+<text class="th" x="380" y="34" text-anchor="middle">二进制 ↔ 八进制 ↔ 十六进制：按位分组即可</text>
+<text class="ts" x="40" y="88" dominant-baseline="middle">每 4 位 → 1 位十六</text>
+<rect class="b1" x="170" y="70" width="150" height="36" rx="7"/>
+<text class="tm" x="245" y="88" text-anchor="middle" dominant-baseline="middle">1011</text>
+<text class="ta" x="245" y="124" text-anchor="middle">= B</text>
+<rect class="b1" x="340" y="70" width="150" height="36" rx="7"/>
+<text class="tm" x="415" y="88" text-anchor="middle" dominant-baseline="middle">0101</text>
+<text class="ta" x="415" y="124" text-anchor="middle">= 5</text>
+<rect class="b1" x="510" y="70" width="150" height="36" rx="7"/>
+<text class="tm" x="585" y="88" text-anchor="middle" dominant-baseline="middle">1100</text>
+<text class="ta" x="585" y="124" text-anchor="middle">= C</text>
+<text class="ts" x="40" y="164" dominant-baseline="middle">每 3 位 → 1 位八进制</text>
+<rect class="b2" x="230" y="146" width="100" height="36" rx="7"/>
+<text class="tm" x="280" y="164" text-anchor="middle" dominant-baseline="middle">101</text>
+<text class="ta" x="280" y="200" text-anchor="middle">= 5</text>
+<rect class="b2" x="340" y="146" width="100" height="36" rx="7"/>
+<text class="tm" x="390" y="164" text-anchor="middle" dominant-baseline="middle">101</text>
+<text class="ta" x="390" y="200" text-anchor="middle">= 5</text>
+<rect class="b2" x="450" y="146" width="100" height="36" rx="7"/>
+<text class="tm" x="500" y="164" text-anchor="middle" dominant-baseline="middle">011</text>
+<text class="ta" x="500" y="200" text-anchor="middle">= 3</text>
+<rect class="b2" x="560" y="146" width="100" height="36" rx="7"/>
+<text class="tm" x="610" y="164" text-anchor="middle" dominant-baseline="middle">100</text>
+<text class="ta" x="610" y="200" text-anchor="middle">= 4</text>
+<rect class="bg" x="40" y="212" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="227" text-anchor="middle" dominant-baseline="middle">不用过十进制中转，因为 8 和 16 都是 2 的幂</text>
+</svg>
+<figcaption>图 2：分组从低位开始，不够位数在高位补 0</figcaption>
+</figure>
+
+**能直接分组，是因为 8 = 2³、16 = 2⁴ 都是 2 的幂**：每 3 位恰好对应 1 位八进制，每 4 位恰好对应 1 位十六进制，完全不用过十进制中转。
+
+> [!TIP] 分组要从小数点开始向两侧数
+> 整数部分从右往左分，小数部分从左往右分，不够位数在**外侧**补 0。从左往右一路分下去是最常见的错法。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：真值经编码规则变成机器数，硬件按编码规则运算">
 <text class="ts" x="380" y="24" text-anchor="middle">机器数 ≠ 真值</text>
 <rect class="b1" x="25" y="68" width="140" height="46" rx="9"/>

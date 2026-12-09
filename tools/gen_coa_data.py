@@ -2,6 +2,180 @@
 """组成原理：课程地图 2 篇 + 数据表示 4 篇。"""
 from pagegen import write, fig
 
+# 页内第二张图：手写 SVG（pagegen.fig 只支持单行方块流程图）。
+# 注意 <figure> 内部不能有空行，check.py 会校验。
+FIG_ROADMAP = '''<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：四个学习阶段及其依赖关系">
+<text class="th" x="380" y="34" text-anchor="middle">四个阶段，后面的都依赖前面</text>
+<rect class="b1" x="30" y="70" width="160" height="50" rx="9"/>
+<text class="tb" x="110" y="86" text-anchor="middle" dominant-baseline="middle">① 数据表示</text>
+<text class="ts" x="110" y="106" text-anchor="middle" dominant-baseline="middle">补码·浮点·校验</text>
+<line class="l" x1="190" y1="95" x2="210" y2="95" marker-end="url(#arr)"/>
+<rect class="b2" x="210" y="70" width="170" height="50" rx="9"/>
+<text class="tb" x="295" y="86" text-anchor="middle" dominant-baseline="middle">② 存储与指令</text>
+<text class="ts" x="295" y="106" text-anchor="middle" dominant-baseline="middle">层次·Cache·ISA</text>
+<line class="l" x1="380" y1="95" x2="400" y2="95" marker-end="url(#arr)"/>
+<rect class="b3" x="400" y="70" width="160" height="50" rx="9"/>
+<text class="tb" x="480" y="86" text-anchor="middle" dominant-baseline="middle">③ CPU</text>
+<text class="ts" x="480" y="106" text-anchor="middle" dominant-baseline="middle">数据通路·流水线</text>
+<line class="l" x1="560" y1="95" x2="580" y2="95" marker-end="url(#arr)"/>
+<rect class="b5" x="580" y="70" width="150" height="50" rx="9"/>
+<text class="tb" x="655" y="86" text-anchor="middle" dominant-baseline="middle">④ 总线与 I/O</text>
+<text class="ts" x="655" y="106" text-anchor="middle" dominant-baseline="middle">中断·DMA</text>
+<text class="ta" x="380" y="152" text-anchor="middle">跳过 ① 直接学 ③，会卡在「这个数到底怎么存的」</text>
+<rect class="bg" x="40" y="168" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="186" text-anchor="middle" dominant-baseline="middle">① 和 ② 是地基：不会算补码就看不懂 ALU，不懂 Cache 就看不懂流水线停顿</text>
+<text class="ts" x="380" y="206" text-anchor="middle" dominant-baseline="middle">④ 相对独立，可以最后补</text>
+</svg>
+<figcaption>图 2：顺序不是随便排的，前两阶段是后两阶段的前提</figcaption>
+</figure>'''
+
+FIG_VON_NEUMANN = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：五大部件，实线为数据流，虚线为控制流">
+<text class="th" x="380" y="34" text-anchor="middle">五大部件：数据流与控制流</text>
+<rect class="b1" x="40" y="110" width="120" height="46" rx="9"/>
+<text class="tb" x="100" y="133" text-anchor="middle" dominant-baseline="middle">输入设备</text>
+<line class="l" x1="160" y1="133" x2="210" y2="133" marker-end="url(#arr)"/>
+<rect class="b2" x="210" y="110" width="150" height="46" rx="9"/>
+<text class="tb" x="285" y="126" text-anchor="middle" dominant-baseline="middle">存储器</text>
+<text class="ts" x="285" y="146" text-anchor="middle" dominant-baseline="middle">指令 + 数据</text>
+<rect class="b3" x="410" y="66" width="150" height="40" rx="8"/>
+<text class="ts" x="485" y="86" text-anchor="middle" dominant-baseline="middle">控制器 · 发信号</text>
+<rect class="b3" x="410" y="130" width="150" height="40" rx="8"/>
+<text class="ts" x="485" y="150" text-anchor="middle" dominant-baseline="middle">运算器 ALU</text>
+<line class="l" x1="360" y1="140" x2="410" y2="150" marker-end="url(#arr)"/>
+<line class="ld" x1="430" y1="106" x2="370" y2="124"/>
+<line class="ld" x1="485" y1="106" x2="485" y2="130"/>
+<line class="l" x1="560" y1="145" x2="610" y2="133" marker-end="url(#arr)"/>
+<rect class="b1" x="610" y="110" width="120" height="46" rx="9"/>
+<text class="tb" x="670" y="133" text-anchor="middle" dominant-baseline="middle">输出设备</text>
+<line class="l" x1="60" y1="196" x2="100" y2="196"/>
+<text class="ts" x="110" y="200" dominant-baseline="middle">数据流</text>
+<line class="ld" x1="210" y1="196" x2="250" y2="196"/>
+<text class="ts" x="260" y="200" dominant-baseline="middle">控制流</text>
+<rect class="bg" x="40" y="212" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="228" text-anchor="middle" dominant-baseline="middle">指令和数据同存于存储器，靠 PC 决定取哪条——这就是存储程序</text>
+</svg>
+<figcaption>图 2：控制器不搬数据，它只发信号指挥别人搬</figcaption>
+</figure>'''
+
+FIG_RADIX = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：二进制按位分组直接转换为十六进制和八进制">
+<text class="th" x="380" y="34" text-anchor="middle">二进制 ↔ 八进制 ↔ 十六进制：按位分组即可</text>
+<text class="ts" x="40" y="88" dominant-baseline="middle">每 4 位 → 1 位十六</text>
+<rect class="b1" x="170" y="70" width="150" height="36" rx="7"/>
+<text class="tm" x="245" y="88" text-anchor="middle" dominant-baseline="middle">1011</text>
+<text class="ta" x="245" y="124" text-anchor="middle">= B</text>
+<rect class="b1" x="340" y="70" width="150" height="36" rx="7"/>
+<text class="tm" x="415" y="88" text-anchor="middle" dominant-baseline="middle">0101</text>
+<text class="ta" x="415" y="124" text-anchor="middle">= 5</text>
+<rect class="b1" x="510" y="70" width="150" height="36" rx="7"/>
+<text class="tm" x="585" y="88" text-anchor="middle" dominant-baseline="middle">1100</text>
+<text class="ta" x="585" y="124" text-anchor="middle">= C</text>
+<text class="ts" x="40" y="164" dominant-baseline="middle">每 3 位 → 1 位八进制</text>
+<rect class="b2" x="230" y="146" width="100" height="36" rx="7"/>
+<text class="tm" x="280" y="164" text-anchor="middle" dominant-baseline="middle">101</text>
+<text class="ta" x="280" y="200" text-anchor="middle">= 5</text>
+<rect class="b2" x="340" y="146" width="100" height="36" rx="7"/>
+<text class="tm" x="390" y="164" text-anchor="middle" dominant-baseline="middle">101</text>
+<text class="ta" x="390" y="200" text-anchor="middle">= 5</text>
+<rect class="b2" x="450" y="146" width="100" height="36" rx="7"/>
+<text class="tm" x="500" y="164" text-anchor="middle" dominant-baseline="middle">011</text>
+<text class="ta" x="500" y="200" text-anchor="middle">= 3</text>
+<rect class="b2" x="560" y="146" width="100" height="36" rx="7"/>
+<text class="tm" x="610" y="164" text-anchor="middle" dominant-baseline="middle">100</text>
+<text class="ta" x="610" y="200" text-anchor="middle">= 4</text>
+<rect class="bg" x="40" y="212" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="227" text-anchor="middle" dominant-baseline="middle">不用过十进制中转，因为 8 和 16 都是 2 的幂</text>
+</svg>
+<figcaption>图 2：分组从低位开始，不够位数在高位补 0</figcaption>
+</figure>'''
+
+FIG_TWOS_COMP = '''<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：8 位补码数轴，负数比正数多一个">
+<text class="th" x="380" y="34" text-anchor="middle">8 位补码数轴：为什么是 -128 ~ +127</text>
+<text class="ts" x="150" y="100" text-anchor="middle">负数区 128 个</text>
+<text class="ts" x="500" y="100" text-anchor="middle">正数区 127 个 + 零</text>
+<line class="l" x1="60" y1="120" x2="720" y2="120"/>
+<line class="ld" x1="60" y1="110" x2="60" y2="130"/>
+<text class="tm" x="60" y="148" text-anchor="middle">-128</text>
+<line class="ld" x1="240" y1="110" x2="240" y2="130"/>
+<text class="tm" x="240" y="148" text-anchor="middle">-1</text>
+<line class="ld" x1="300" y1="110" x2="300" y2="130"/>
+<text class="tm" x="300" y="148" text-anchor="middle">0</text>
+<line class="ld" x1="700" y1="110" x2="700" y2="130"/>
+<text class="tm" x="700" y="148" text-anchor="middle">+127</text>
+<text class="ta" x="380" y="180" text-anchor="middle">-128 没有对应的 +128，对它取反加一还是它自己</text>
+<rect class="bg" x="40" y="194" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="209" text-anchor="middle" dominant-baseline="middle">补码的零只有一个，省下的那个编码给了 -128</text>
+</svg>
+<figcaption>图 2：原码和反码各有两个零，补码没有——多出来的编码就是这么来的</figcaption>
+</figure>'''
+
+FIG_IEEE754 = '''<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：IEEE 754 单精度的位布局与一个具体数值的拆解">
+<text class="th" x="380" y="34" text-anchor="middle">IEEE 754 单精度：1 + 8 + 23</text>
+<rect class="b4" x="60" y="70" width="60" height="40" rx="8"/>
+<text class="tb" x="90" y="90" text-anchor="middle" dominant-baseline="middle">S</text>
+<text class="ts" x="90" y="124" text-anchor="middle">1 位</text>
+<rect class="b3" x="125" y="70" width="180" height="40" rx="8"/>
+<text class="tb" x="215" y="90" text-anchor="middle" dominant-baseline="middle">E 阶码</text>
+<text class="ts" x="215" y="124" text-anchor="middle">8 位 · 偏移 127</text>
+<rect class="b2" x="310" y="70" width="390" height="40" rx="8"/>
+<text class="tb" x="505" y="90" text-anchor="middle" dominant-baseline="middle">M 尾数</text>
+<text class="ts" x="505" y="124" text-anchor="middle">23 位 · 隐含前导 1</text>
+<text class="tm" x="380" y="156" text-anchor="middle">(-1)^S × 1.M × 2^(E-127)</text>
+<rect class="bg" x="60" y="172" width="640" height="56" rx="9"/>
+<text class="tm" x="380" y="192" text-anchor="middle" dominant-baseline="middle">-6.5 = -1.101 × 2^2</text>
+<text class="tm" x="380" y="214" text-anchor="middle" dominant-baseline="middle">S=1  E=2+127=129=10000001  M=1010...0</text>
+</svg>
+<figcaption>图 2：阶码存的是加了偏移的值，不是真实指数</figcaption>
+</figure>'''
+
+FIG_HAMMING = '''<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：海明码把校验位放在 2 的幂次位置上">
+<text class="th" x="380" y="34" text-anchor="middle">海明码：校验位放在 2 的幂次位置</text>
+<rect class="b4" x="50" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="77" y="88" text-anchor="middle" dominant-baseline="middle">P1</text>
+<text class="ts" x="77" y="122" text-anchor="middle">1</text>
+<rect class="b4" x="110" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="137" y="88" text-anchor="middle" dominant-baseline="middle">P2</text>
+<text class="ts" x="137" y="122" text-anchor="middle">2</text>
+<rect class="b2" x="170" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="197" y="88" text-anchor="middle" dominant-baseline="middle">D1</text>
+<text class="ts" x="197" y="122" text-anchor="middle">3</text>
+<rect class="b4" x="230" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="257" y="88" text-anchor="middle" dominant-baseline="middle">P4</text>
+<text class="ts" x="257" y="122" text-anchor="middle">4</text>
+<rect class="b2" x="290" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="317" y="88" text-anchor="middle" dominant-baseline="middle">D2</text>
+<text class="ts" x="317" y="122" text-anchor="middle">5</text>
+<rect class="b2" x="350" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="377" y="88" text-anchor="middle" dominant-baseline="middle">D3</text>
+<text class="ts" x="377" y="122" text-anchor="middle">6</text>
+<rect class="b2" x="410" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="437" y="88" text-anchor="middle" dominant-baseline="middle">D4</text>
+<text class="ts" x="437" y="122" text-anchor="middle">7</text>
+<rect class="b4" x="470" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="497" y="88" text-anchor="middle" dominant-baseline="middle">P8</text>
+<text class="ts" x="497" y="122" text-anchor="middle">8</text>
+<rect class="b2" x="530" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="557" y="88" text-anchor="middle" dominant-baseline="middle">D5</text>
+<text class="ts" x="557" y="122" text-anchor="middle">9</text>
+<rect class="b2" x="590" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="617" y="88" text-anchor="middle" dominant-baseline="middle">D6</text>
+<text class="ts" x="617" y="122" text-anchor="middle">10</text>
+<rect class="b2" x="650" y="70" width="55" height="36" rx="6"/>
+<text class="tm" x="677" y="88" text-anchor="middle" dominant-baseline="middle">D7</text>
+<text class="ts" x="677" y="122" text-anchor="middle">11</text>
+<text class="ts" x="380" y="152" text-anchor="middle">P1 管 1,3,5,7,9,11　P2 管 2,3,6,7,10,11　P4 管 4,5,6,7　P8 管 8,9,10,11</text>
+<rect class="bg" x="40" y="168" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="186" text-anchor="middle" dominant-baseline="middle">校验位 P_k 负责：位置编号的二进制里第 k 位为 1 的那些位</text>
+<text class="ts" x="380" y="206" text-anchor="middle" dominant-baseline="middle">所以出错时，把报错的校验位编号加起来，就是出错的位置</text>
+</svg>
+<figcaption>图 2：校验位的位置不是随便选的，它让"错在哪"能被直接算出来</figcaption>
+</figure>'''
+
 write(
  'overview/roadmap','基础',['组成原理','学习路线','课程地图','考点'],
  '计算机组成原理学习路线：从数据表示到存储、指令、CPU、总线与 I/O，明确各章之间的依赖与高频考点。',
@@ -15,7 +189,10 @@ write(
    '- **数据流**：数的表示 → 运算 → 存储 → 传送；\n'
    '- **控制流**：取指 → 译码 → 执行 → 访存 → 写回；\n'
    '- **软硬件界面**：指令系统（ISA）与操作系统看到的硬件抽象。\n\n'
-   '所有章节都围绕这三条线展开。'),
+   '所有章节都围绕这三条线展开。\n\n'
+   + FIG_ROADMAP + '\n\n'
+   '**顺序不是随便排的。** 不会算补码就看不懂 ALU 在干什么；不懂 Cache 的命中与缺失，'
+   '就理解不了流水线为什么会停顿。跳过前面直接啃 CPU，多半会卡在「这个数到底是怎么存的」上。'),
   ('## 二、四阶段路线',
    '| 阶段 | 章节 | 核心问题 |\n| --- | --- | --- |\n'
    '| ① 基础 | 数据表示 | 数怎么存、怎么算、怎么校验 |\n'
@@ -74,7 +251,12 @@ write(
  [
   ('## 一、五大部件与信息流',
    '```text\n输入设备 → 存储器 ←→ CPU（运算器+控制器） → 输出设备\n```\n\n'
-   '指令与数据同存于存储器，CPU 按程序计数器（PC）取指执行。这就是存储程序原理。'),
+   '指令与数据同存于存储器，CPU 按程序计数器（PC）取指执行。这就是存储程序原理。\n\n'
+   + FIG_VON_NEUMANN + '\n\n'
+   '图里的实线是**数据流**，虚线是**控制流**——这两条线分开看，很多疑惑会自然消失：'
+   '控制器自己不搬数据，它只发信号指挥运算器和存储器动作。\n\n'
+   '「指令和数据同存」带来的直接后果是：**计算机无法从内容上区分指令和数据**，'
+   '靠的是 PC 指向哪里就把哪里当指令。这既是通用性的来源，也是缓冲区溢出攻击能成立的根源。'),
   ('## 二、基本性能指标',
    '| 指标 | 公式 | 含义 |\n| --- | --- | --- |\n'
    '| 时钟周期 T | 1/f | 一个时钟周期时长 |\n'
@@ -140,7 +322,13 @@ write(
   ('## 一、进位计数制',
    '任意 R 进制数的值：`N = Σ dᵢ × Rⁱ`。\n\n'
    '二进制 → 十六进制：从小数点向两侧每 4 位分组。\n\n'
-   '```text\n1011 0110 1110 . 1010₂ = B6E.A₁₆\n```'),
+   '```text\n1011 0110 1110 . 1010₂ = B6E.A₁₆\n```\n\n'
+   + FIG_RADIX + '\n\n'
+   '**能直接分组，是因为 8 = 2³、16 = 2⁴ 都是 2 的幂**：每 3 位恰好对应 1 位八进制，'
+   '每 4 位恰好对应 1 位十六进制，完全不用过十进制中转。\n\n'
+   '> [!TIP] 分组要从小数点开始向两侧数\n'
+   '> 整数部分从右往左分，小数部分从左往右分，不够位数在**外侧**补 0。'
+   '从左往右一路分下去是最常见的错法。'),
   ('## 二、二进制与十进制转换',
    '- 整数部分：除 2 取余，逆序排列；\n'
    '- 小数部分：乘 2 取整，顺序排列；\n'
@@ -206,7 +394,12 @@ write(
    '| 原码 | 符号位 0 + 绝对值 | 符号位 1 + 绝对值 |\n'
    '| 反码 | 同原码 | 原码数值位按位取反 |\n'
    '| 补码 | 同原码 | 反码末位 +1 |\n\n'
-   '8 位补码：`+5 = 0000 0101`，`-5 = 1111 1011`。'),
+   '8 位补码：`+5 = 0000 0101`，`-5 = 1111 1011`。\n\n'
+   + FIG_TWOS_COMP + '\n\n'
+   '数轴能解释一个经常被问到的问题：**为什么范围是 -128 ~ +127，不对称？**\n\n'
+   '因为原码和反码都有两个零（`+0` 和 `-0`），而补码只有一个。省下来的那个编码'
+   '（`1000 0000`）被分给了 -128。所以 -128 是个特例——**它没有对应的正数**，'
+   '对它取反加一得到的还是它自己，而 `-(-128)` 会溢出。'),
   ('## 二、补码的妙处',
    '```text\n5 + (-5) = 0000 0101 + 1111 1011 = 1 0000 0000\n丢弃最高进位 → 0000 0000 = 0\n```\n\n'
    '减法转换为加法：`A - B = A + (-B)补`。硬件只需要加法器与求补电路。'),
@@ -268,7 +461,11 @@ write(
   ('## 一、浮点格式',
    '```text\n单精度：| S(1) | E(8) | M(23) |\n双精度：| S(1) | E(11) | M(52) |\n```\n\n'
    '规格化数真值：`(-1)^S × 1.M × 2^(E - bias)`\n\n'
-   '单精度 bias=127，双精度 bias=1023。'),
+   '单精度 bias=127，双精度 bias=1023。\n\n'
+   + FIG_IEEE754 + '\n\n'
+   '**阶码存的是"加了偏移之后"的值，不是真实指数。** 用偏移而不是补码，'
+   '是为了让浮点数可以直接按无符号整数比较大小——这对硬件排序和比较电路是实打实的简化。\n\n'
+   '所以看到阶码字段是 `10000001`（129）时，真实指数是 `129 - 127 = 2`。'),
   ('## 二、规格化',
    '尾数最高有效位必须是 1，且被隐含不存储。例：`1.01₂ × 2^3` 只存尾数 `01...0`。\n\n'
    '> [!NOTE] 为什么隐含 1\n> 规格化二进制尾数整数位恒为 1，省下一位等于多一位精度。'),
@@ -333,7 +530,14 @@ write(
    '检错能力：能发现奇数位错误；偶数位错误检测不到。实现简单，常用于低要求场景。'),
   ('## 二、海明码',
    '在 k 位数据中插入 r 位校验位，满足：`2^r ≥ k + r + 1`。\n\n'
-   '校验位放在 2ⁱ 位置（1、2、4、8...），每组覆盖特定位置，出错时由校验结果直接定位错误位。\n\n'
+   '校验位放在 2ⁱ 位置（1、2、4、8…），每个校验位覆盖一组特定位置。\n\n'
+   + FIG_HAMMING + '\n\n'
+   '**位置为什么这么选，是整个海明码最值得想明白的一点。** 规则是：'
+   '校验位 `P_k` 负责所有「位置编号的二进制里第 k 位为 1」的位。比如位置 7 = `0111`，'
+   '它同时被 P1、P2、P4 覆盖。\n\n'
+   '这样安排之后，**出错位置可以被直接算出来**：把所有报错的校验位编号加起来就是错误位置。'
+   '比如 P1 和 P4 报错而 P2 正常，说明出错位置是 `1 + 4 = 5`。不需要逐位比对，'
+   '这就是校验位必须放在 2 的幂次位置的原因。\n\n'
    '> [!TIP] 纠错一位，检错两位\n> 常用海明码可纠正 1 位错误；增加一个总校验位可检测 2 位错误。'),
   ('## 三、CRC',
    '循环冗余校验把数据看作多项式，除以生成多项式 G(x)，把余数作为校验码。\n\n'

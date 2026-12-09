@@ -22,6 +22,34 @@ summary: 计算机组成原理学习路线：从数据表示到存储、指令�
 所有章节都围绕这三条线展开。
 
 <figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：四个学习阶段及其依赖关系">
+<text class="th" x="380" y="34" text-anchor="middle">四个阶段，后面的都依赖前面</text>
+<rect class="b1" x="30" y="70" width="160" height="50" rx="9"/>
+<text class="tb" x="110" y="86" text-anchor="middle" dominant-baseline="middle">① 数据表示</text>
+<text class="ts" x="110" y="106" text-anchor="middle" dominant-baseline="middle">补码·浮点·校验</text>
+<line class="l" x1="190" y1="95" x2="210" y2="95" marker-end="url(#arr)"/>
+<rect class="b2" x="210" y="70" width="170" height="50" rx="9"/>
+<text class="tb" x="295" y="86" text-anchor="middle" dominant-baseline="middle">② 存储与指令</text>
+<text class="ts" x="295" y="106" text-anchor="middle" dominant-baseline="middle">层次·Cache·ISA</text>
+<line class="l" x1="380" y1="95" x2="400" y2="95" marker-end="url(#arr)"/>
+<rect class="b3" x="400" y="70" width="160" height="50" rx="9"/>
+<text class="tb" x="480" y="86" text-anchor="middle" dominant-baseline="middle">③ CPU</text>
+<text class="ts" x="480" y="106" text-anchor="middle" dominant-baseline="middle">数据通路·流水线</text>
+<line class="l" x1="560" y1="95" x2="580" y2="95" marker-end="url(#arr)"/>
+<rect class="b5" x="580" y="70" width="150" height="50" rx="9"/>
+<text class="tb" x="655" y="86" text-anchor="middle" dominant-baseline="middle">④ 总线与 I/O</text>
+<text class="ts" x="655" y="106" text-anchor="middle" dominant-baseline="middle">中断·DMA</text>
+<text class="ta" x="380" y="152" text-anchor="middle">跳过 ① 直接学 ③，会卡在「这个数到底怎么存的」</text>
+<rect class="bg" x="40" y="168" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="186" text-anchor="middle" dominant-baseline="middle">① 和 ② 是地基：不会算补码就看不懂 ALU，不懂 Cache 就看不懂流水线停顿</text>
+<text class="ts" x="380" y="206" text-anchor="middle" dominant-baseline="middle">④ 相对独立，可以最后补</text>
+</svg>
+<figcaption>图 2：顺序不是随便排的，前两阶段是后两阶段的前提</figcaption>
+</figure>
+
+**顺序不是随便排的。** 不会算补码就看不懂 ALU 在干什么；不懂 Cache 的命中与缺失，就理解不了流水线为什么会停顿。跳过前面直接啃 CPU，多半会卡在「这个数到底是怎么存的」上。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：四阶段学习路线">
 <text class="ts" x="380" y="24" text-anchor="middle">先搭骨架，再填细节</text>
 <rect class="b1" x="25" y="62" width="130" height="44" rx="9"/>

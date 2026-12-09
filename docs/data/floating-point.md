@@ -23,6 +23,30 @@ summary: 浮点数的科学计数法表示、IEEE 754 单双精度格式、规�
 单精度 bias=127，双精度 bias=1023。
 
 <figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：IEEE 754 单精度的位布局与一个具体数值的拆解">
+<text class="th" x="380" y="34" text-anchor="middle">IEEE 754 单精度：1 + 8 + 23</text>
+<rect class="b4" x="60" y="70" width="60" height="40" rx="8"/>
+<text class="tb" x="90" y="90" text-anchor="middle" dominant-baseline="middle">S</text>
+<text class="ts" x="90" y="124" text-anchor="middle">1 位</text>
+<rect class="b3" x="125" y="70" width="180" height="40" rx="8"/>
+<text class="tb" x="215" y="90" text-anchor="middle" dominant-baseline="middle">E 阶码</text>
+<text class="ts" x="215" y="124" text-anchor="middle">8 位 · 偏移 127</text>
+<rect class="b2" x="310" y="70" width="390" height="40" rx="8"/>
+<text class="tb" x="505" y="90" text-anchor="middle" dominant-baseline="middle">M 尾数</text>
+<text class="ts" x="505" y="124" text-anchor="middle">23 位 · 隐含前导 1</text>
+<text class="tm" x="380" y="156" text-anchor="middle">(-1)^S × 1.M × 2^(E-127)</text>
+<rect class="bg" x="60" y="172" width="640" height="56" rx="9"/>
+<text class="tm" x="380" y="192" text-anchor="middle" dominant-baseline="middle">-6.5 = -1.101 × 2^2</text>
+<text class="tm" x="380" y="214" text-anchor="middle" dominant-baseline="middle">S=1  E=2+127=129=10000001  M=1010...0</text>
+</svg>
+<figcaption>图 2：阶码存的是加了偏移的值，不是真实指数</figcaption>
+</figure>
+
+**阶码存的是"加了偏移之后"的值，不是真实指数。** 用偏移而不是补码，是为了让浮点数可以直接按无符号整数比较大小——这对硬件排序和比较电路是实打实的简化。
+
+所以看到阶码字段是 `10000001`（129）时，真实指数是 `129 - 127 = 2`。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：IEEE 754 三段字段共同决定浮点数值">
 <text class="ts" x="380" y="24" text-anchor="middle">阶码管范围，尾数管精度</text>
 <rect class="b1" x="25" y="68" width="150" height="46" rx="9"/>

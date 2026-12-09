@@ -22,6 +22,31 @@ summary: 定点数的原码/反码/补码表示、补码加减法与溢出判断
 8 位补码：`+5 = 0000 0101`，`-5 = 1111 1011`。
 
 <figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：8 位补码数轴，负数比正数多一个">
+<text class="th" x="380" y="34" text-anchor="middle">8 位补码数轴：为什么是 -128 ~ +127</text>
+<text class="ts" x="150" y="100" text-anchor="middle">负数区 128 个</text>
+<text class="ts" x="500" y="100" text-anchor="middle">正数区 127 个 + 零</text>
+<line class="l" x1="60" y1="120" x2="720" y2="120"/>
+<line class="ld" x1="60" y1="110" x2="60" y2="130"/>
+<text class="tm" x="60" y="148" text-anchor="middle">-128</text>
+<line class="ld" x1="240" y1="110" x2="240" y2="130"/>
+<text class="tm" x="240" y="148" text-anchor="middle">-1</text>
+<line class="ld" x1="300" y1="110" x2="300" y2="130"/>
+<text class="tm" x="300" y="148" text-anchor="middle">0</text>
+<line class="ld" x1="700" y1="110" x2="700" y2="130"/>
+<text class="tm" x="700" y="148" text-anchor="middle">+127</text>
+<text class="ta" x="380" y="180" text-anchor="middle">-128 没有对应的 +128，对它取反加一还是它自己</text>
+<rect class="bg" x="40" y="194" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="209" text-anchor="middle" dominant-baseline="middle">补码的零只有一个，省下的那个编码给了 -128</text>
+</svg>
+<figcaption>图 2：原码和反码各有两个零，补码没有——多出来的编码就是这么来的</figcaption>
+</figure>
+
+数轴能解释一个经常被问到的问题：**为什么范围是 -128 ~ +127，不对称？**
+
+因为原码和反码都有两个零（`+0` 和 `-0`），而补码只有一个。省下来的那个编码（`1000 0000`）被分给了 -128。所以 -128 是个特例——**它没有对应的正数**，对它取反加一得到的还是它自己，而 `-(-128)` 会溢出。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：从原码到补码，补码让硬件只需加法器">
 <text class="ts" x="380" y="24" text-anchor="middle">补码是整数运算的工程选择</text>
 <rect class="b1" x="25" y="68" width="135" height="46" rx="9"/>
