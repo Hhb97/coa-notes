@@ -22,6 +22,38 @@ summary: Cache 的直接映射、全相联与组相联，替换算法与写策�
 地址划分：标记 Tag | 组索引 Index | 块内偏移 Offset。
 
 <figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：主存地址切成 Tag、Index 与 Offset 三段，以及各段位宽的推算">
+<text class="th" x="380" y="34" text-anchor="middle">地址怎么切：Tag | Index | Offset</text>
+<rect class="b3" x="60" y="70" width="340" height="40" rx="8"/>
+<text class="tb" x="230" y="90" text-anchor="middle" dominant-baseline="middle">Tag</text>
+<rect class="b2" x="400" y="70" width="150" height="40" rx="8"/>
+<text class="tb" x="475" y="90" text-anchor="middle" dominant-baseline="middle">Index</text>
+<rect class="b1" x="550" y="70" width="150" height="40" rx="8"/>
+<text class="tb" x="625" y="90" text-anchor="middle" dominant-baseline="middle">Offset</text>
+<text class="ts" x="230" y="126" text-anchor="middle">20 位 · 比较用</text>
+<text class="ts" x="475" y="126" text-anchor="middle">6 位 · 选组</text>
+<text class="ts" x="625" y="126" text-anchor="middle">6 位 · 块内定位</text>
+<rect class="bg" x="60" y="146" width="640" height="70" rx="9"/>
+<text class="tm" x="380" y="166" text-anchor="middle" dominant-baseline="middle">块大小 64 B → Offset = log2(64) = 6</text>
+<text class="tm" x="380" y="188" text-anchor="middle" dominant-baseline="middle">组数 = 16KB / 64B / 4 = 64 → Index = log2(64) = 6</text>
+<text class="tm" x="380" y="208" text-anchor="middle" dominant-baseline="middle">Tag = 32 - 6 - 6 = 20</text>
+<text class="ts" x="380" y="238" text-anchor="middle">换一个参数，三段位宽都要重算</text>
+</svg>
+<figcaption>图 2：先算 Offset，再算 Index，Tag 是剩下的——顺序别反</figcaption>
+</figure>
+
+**算位宽的顺序是固定的，别搞反**：先由块大小算 Offset，再由组数算 Index，Tag 是地址剩下的位。
+
+```text
+Offset 位数 = log2(块大小)
+Index  位数 = log2(组数)，组数 = 总块数 / 相联度
+Tag    位数 = 地址总位数 - Index - Offset
+```
+
+> [!NOTE] 直接映射和全相联只是组相联的两个极端
+> 相联度 = 1 就是直接映射（组数 = 块数，Index 最长）；相联度 = 块数就是全相联（组数 = 1，Index 为 0 位，全靠 Tag 比较）。记住这一点，三种映射只需要记一个公式。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：Cache 访问流程，命中走快速路径，缺失触发调块">
 <text class="ts" x="380" y="24" text-anchor="middle">映射决定放哪，替换决定挤谁，写策略决定何时写回</text>
 <rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>

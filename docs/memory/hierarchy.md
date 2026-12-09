@@ -21,6 +21,27 @@ summary: 寄存器—Cache—主存—辅存的层次结构，时间局部性与
 越靠近 CPU：速度越快、容量越小、每字节成本越高。
 
 <figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：存储层次金字塔，每下一层容量变大、速度变慢">
+<text class="th" x="380" y="34" text-anchor="middle">每下一层：容量涨一两个数量级，速度降一个数量级</text>
+<rect class="b4" x="280" y="56" width="200" height="32" rx="7"/>
+<text class="ts" x="380" y="72" text-anchor="middle" dominant-baseline="middle">寄存器 · 约 1 KB · 不到 1 ns</text>
+<rect class="b3" x="240" y="94" width="280" height="32" rx="7"/>
+<text class="ts" x="380" y="110" text-anchor="middle" dominant-baseline="middle">Cache · 几十 KB ~ 几十 MB · 1~20 ns</text>
+<rect class="b2" x="180" y="132" width="400" height="32" rx="7"/>
+<text class="ts" x="380" y="148" text-anchor="middle" dominant-baseline="middle">主存 DRAM · 几 GB ~ 几百 GB · 50~100 ns</text>
+<rect class="b1" x="100" y="170" width="560" height="32" rx="7"/>
+<text class="ts" x="380" y="186" text-anchor="middle" dominant-baseline="middle">辅存 SSD / HDD · TB 级 · 微秒 ~ 毫秒</text>
+<rect class="bg" x="40" y="214" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="229" text-anchor="middle" dominant-baseline="middle">相邻两层差 10~100 倍，靠局部性让绝大多数访问停在上层</text>
+</svg>
+<figcaption>图 2：层次结构能成立，靠的是局部性让大部分访问不往下走</figcaption>
+</figure>
+
+**相邻两层通常差 10～100 倍**，这正是层次结构能成立的前提：只要绝大多数访问都停在上层，整体表现就接近最快那一层，而成本接近最便宜那一层。
+
+为什么"绝大多数访问能停在上层"？靠的是下一节的**局部性原理**——这是整个存储层次的理论基石，不是经验性的观察。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：存储层次，越往上越快越小越贵">
 <text class="ts" x="380" y="24" text-anchor="middle">局部性是层次结构成立的前提</text>
 <rect class="b1" x="25" y="66" width="120" height="44" rx="9"/>

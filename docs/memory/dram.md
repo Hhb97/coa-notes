@@ -22,6 +22,38 @@ summary: SRAM 与 DRAM 的差异、DRAM 刷新与行列地址复用、主存组�
 | 用途 | Cache | 主存 |
 
 <figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：DRAM 行列地址复用，行缓冲命中时访问快得多">
+<text class="th" x="380" y="34" text-anchor="middle">DRAM 的行缓冲：同一行的后续访问快得多</text>
+<rect class="b1" x="40" y="70" width="140" height="46" rx="9"/>
+<text class="tb" x="110" y="86" text-anchor="middle" dominant-baseline="middle">地址</text>
+<text class="ts" x="110" y="106" text-anchor="middle" dominant-baseline="middle">行号 + 列号</text>
+<line class="l" x1="180" y1="93" x2="210" y2="93" marker-end="url(#arr)"/>
+<rect class="b3" x="210" y="70" width="170" height="46" rx="9"/>
+<text class="tb" x="295" y="86" text-anchor="middle" dominant-baseline="middle">行激活 RAS</text>
+<text class="ts" x="295" y="106" text-anchor="middle" dominant-baseline="middle">整行读进行缓冲</text>
+<line class="l" x1="380" y1="93" x2="410" y2="93" marker-end="url(#arr)"/>
+<rect class="b2" x="410" y="70" width="170" height="46" rx="9"/>
+<text class="tb" x="495" y="86" text-anchor="middle" dominant-baseline="middle">列选择 CAS</text>
+<text class="ts" x="495" y="106" text-anchor="middle" dominant-baseline="middle">从行缓冲取</text>
+<line class="la" x1="580" y1="93" x2="610" y2="93" marker-end="url(#arr-a)"/>
+<rect class="b2" x="610" y="70" width="120" height="46" rx="9"/>
+<text class="tb" x="670" y="93" text-anchor="middle" dominant-baseline="middle">数据</text>
+<line class="l" x1="295" y1="116" x2="295" y2="140" marker-end="url(#arr)"/>
+<text class="ta" x="295" y="156" text-anchor="middle">慢：几十 ns</text>
+<line class="la" x1="495" y1="116" x2="495" y2="140" marker-end="url(#arr-a)"/>
+<text class="ta" x="495" y="156" text-anchor="middle">快：命中行缓冲</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">所以顺序访问比随机访问快——顺序大概率落在同一行</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">另外 DRAM 要定期刷新（电容会漏电），刷新期间不能访问</text>
+</svg>
+<figcaption>图 2：行激活是大头，列选择很便宜——这是访存局部性的硬件根源</figcaption>
+</figure>
+
+DRAM 的地址是**行列复用**的：先用 RAS 激活一整行读进行缓冲（慢，几十 ns），再用 CAS 从行缓冲里取某一列（快得多）。
+
+这解释了一个常被当成"玄学"的现象：**顺序访问比随机访问快很多**。顺序访问大概率落在同一行，只需要一次行激活；随机访问几乎每次都要换行，每次都付那笔昂贵的激活开销。数组按行遍历比按列遍历快，根源就在这里。
+
+<figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：DRAM 访问流程，行缓冲命中是关键优化点">
 <text class="ts" x="380" y="24" text-anchor="middle">DRAM 密度高，但需要刷新与行列复用</text>
 <rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>

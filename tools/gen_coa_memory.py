@@ -2,6 +2,100 @@
 """组成原理：存储系统 4 篇。"""
 from pagegen import write, fig
 
+# 页内第二张图：手写 SVG（pagegen.fig 只支持单行方块流程图）。
+# 注意 <figure> 内部不能有空行，check.py 会校验。
+FIG_HIERARCHY = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：存储层次金字塔，每下一层容量变大、速度变慢">
+<text class="th" x="380" y="34" text-anchor="middle">每下一层：容量涨一两个数量级，速度降一个数量级</text>
+<rect class="b4" x="280" y="56" width="200" height="32" rx="7"/>
+<text class="ts" x="380" y="72" text-anchor="middle" dominant-baseline="middle">寄存器 · 约 1 KB · 不到 1 ns</text>
+<rect class="b3" x="240" y="94" width="280" height="32" rx="7"/>
+<text class="ts" x="380" y="110" text-anchor="middle" dominant-baseline="middle">Cache · 几十 KB ~ 几十 MB · 1~20 ns</text>
+<rect class="b2" x="180" y="132" width="400" height="32" rx="7"/>
+<text class="ts" x="380" y="148" text-anchor="middle" dominant-baseline="middle">主存 DRAM · 几 GB ~ 几百 GB · 50~100 ns</text>
+<rect class="b1" x="100" y="170" width="560" height="32" rx="7"/>
+<text class="ts" x="380" y="186" text-anchor="middle" dominant-baseline="middle">辅存 SSD / HDD · TB 级 · 微秒 ~ 毫秒</text>
+<rect class="bg" x="40" y="214" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="229" text-anchor="middle" dominant-baseline="middle">相邻两层差 10~100 倍，靠局部性让绝大多数访问停在上层</text>
+</svg>
+<figcaption>图 2：层次结构能成立，靠的是局部性让大部分访问不往下走</figcaption>
+</figure>'''
+
+FIG_DRAM_ROW = '''<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：DRAM 行列地址复用，行缓冲命中时访问快得多">
+<text class="th" x="380" y="34" text-anchor="middle">DRAM 的行缓冲：同一行的后续访问快得多</text>
+<rect class="b1" x="40" y="70" width="140" height="46" rx="9"/>
+<text class="tb" x="110" y="86" text-anchor="middle" dominant-baseline="middle">地址</text>
+<text class="ts" x="110" y="106" text-anchor="middle" dominant-baseline="middle">行号 + 列号</text>
+<line class="l" x1="180" y1="93" x2="210" y2="93" marker-end="url(#arr)"/>
+<rect class="b3" x="210" y="70" width="170" height="46" rx="9"/>
+<text class="tb" x="295" y="86" text-anchor="middle" dominant-baseline="middle">行激活 RAS</text>
+<text class="ts" x="295" y="106" text-anchor="middle" dominant-baseline="middle">整行读进行缓冲</text>
+<line class="l" x1="380" y1="93" x2="410" y2="93" marker-end="url(#arr)"/>
+<rect class="b2" x="410" y="70" width="170" height="46" rx="9"/>
+<text class="tb" x="495" y="86" text-anchor="middle" dominant-baseline="middle">列选择 CAS</text>
+<text class="ts" x="495" y="106" text-anchor="middle" dominant-baseline="middle">从行缓冲取</text>
+<line class="la" x1="580" y1="93" x2="610" y2="93" marker-end="url(#arr-a)"/>
+<rect class="b2" x="610" y="70" width="120" height="46" rx="9"/>
+<text class="tb" x="670" y="93" text-anchor="middle" dominant-baseline="middle">数据</text>
+<line class="l" x1="295" y1="116" x2="295" y2="140" marker-end="url(#arr)"/>
+<text class="ta" x="295" y="156" text-anchor="middle">慢：几十 ns</text>
+<line class="la" x1="495" y1="116" x2="495" y2="140" marker-end="url(#arr-a)"/>
+<text class="ta" x="495" y="156" text-anchor="middle">快：命中行缓冲</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">所以顺序访问比随机访问快——顺序大概率落在同一行</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">另外 DRAM 要定期刷新（电容会漏电），刷新期间不能访问</text>
+</svg>
+<figcaption>图 2：行激活是大头，列选择很便宜——这是访存局部性的硬件根源</figcaption>
+</figure>'''
+
+FIG_CACHE_ADDR = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：主存地址切成 Tag、Index 与 Offset 三段，以及各段位宽的推算">
+<text class="th" x="380" y="34" text-anchor="middle">地址怎么切：Tag | Index | Offset</text>
+<rect class="b3" x="60" y="70" width="340" height="40" rx="8"/>
+<text class="tb" x="230" y="90" text-anchor="middle" dominant-baseline="middle">Tag</text>
+<rect class="b2" x="400" y="70" width="150" height="40" rx="8"/>
+<text class="tb" x="475" y="90" text-anchor="middle" dominant-baseline="middle">Index</text>
+<rect class="b1" x="550" y="70" width="150" height="40" rx="8"/>
+<text class="tb" x="625" y="90" text-anchor="middle" dominant-baseline="middle">Offset</text>
+<text class="ts" x="230" y="126" text-anchor="middle">20 位 · 比较用</text>
+<text class="ts" x="475" y="126" text-anchor="middle">6 位 · 选组</text>
+<text class="ts" x="625" y="126" text-anchor="middle">6 位 · 块内定位</text>
+<rect class="bg" x="60" y="146" width="640" height="70" rx="9"/>
+<text class="tm" x="380" y="166" text-anchor="middle" dominant-baseline="middle">块大小 64 B → Offset = log2(64) = 6</text>
+<text class="tm" x="380" y="188" text-anchor="middle" dominant-baseline="middle">组数 = 16KB / 64B / 4 = 64 → Index = log2(64) = 6</text>
+<text class="tm" x="380" y="208" text-anchor="middle" dominant-baseline="middle">Tag = 32 - 6 - 6 = 20</text>
+<text class="ts" x="380" y="238" text-anchor="middle">换一个参数，三段位宽都要重算</text>
+</svg>
+<figcaption>图 2：先算 Offset，再算 Index，Tag 是剩下的——顺序别反</figcaption>
+</figure>'''
+
+FIG_VIRTUAL_ADDR = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：虚拟地址转换先查 TLB，缺失才查页表，页表项无效则缺页">
+<text class="th" x="380" y="34" text-anchor="middle">地址转换：先查 TLB，缺失才查页表</text>
+<rect class="b1" x="30" y="95" width="130" height="46" rx="9"/>
+<text class="tb" x="95" y="111" text-anchor="middle" dominant-baseline="middle">虚拟地址</text>
+<text class="ts" x="95" y="131" text-anchor="middle" dominant-baseline="middle">页号 | 偏移</text>
+<line class="l" x1="160" y1="118" x2="200" y2="118" marker-end="url(#arr)"/>
+<rect class="b3" x="200" y="95" width="140" height="46" rx="9"/>
+<text class="tb" x="270" y="118" text-anchor="middle" dominant-baseline="middle">查 TLB</text>
+<line class="la" x1="340" y1="105" x2="390" y2="76" marker-end="url(#arr-a)"/>
+<rect class="b2" x="390" y="56" width="170" height="40" rx="8"/>
+<text class="ts" x="475" y="76" text-anchor="middle" dominant-baseline="middle">命中：直接得帧号</text>
+<line class="l" x1="340" y1="131" x2="390" y2="160" marker-end="url(#arr)"/>
+<rect class="b4" x="390" y="140" width="170" height="40" rx="8"/>
+<text class="ts" x="475" y="160" text-anchor="middle" dominant-baseline="middle">缺失：再查页表</text>
+<line class="la" x1="560" y1="76" x2="600" y2="105" marker-end="url(#arr-a)"/>
+<line class="l" x1="560" y1="160" x2="600" y2="131" marker-end="url(#arr)"/>
+<rect class="b2" x="600" y="95" width="140" height="46" rx="9"/>
+<text class="tb" x="670" y="118" text-anchor="middle" dominant-baseline="middle">物理地址</text>
+<text class="ta" x="475" y="198" text-anchor="middle">页表项无效 → 缺页中断</text>
+<rect class="bg" x="40" y="210" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="226" text-anchor="middle" dominant-baseline="middle">TLB 是页表的 Cache，命中率通常 99% 以上</text>
+</svg>
+<figcaption>图 2：TLB 命中是常态，查页表已经是慢路径，缺页更是</figcaption>
+</figure>'''
+
 write(
  'memory/hierarchy','基础',['存储层次','局部性','命中率','平均访问时间'],
  '寄存器—Cache—主存—辅存的层次结构，时间局部性与空间局部性，以及层次化设计为什么可行。',
@@ -12,7 +106,12 @@ write(
  [
   ('## 一、典型层次',
    '```text\n寄存器 → L1 Cache → L2 Cache → L3 Cache → 主存 →  SSD → 磁盘/网络\n   快、小、贵                                    慢、大、便宜\n```\n\n'
-   '越靠近 CPU：速度越快、容量越小、每字节成本越高。'),
+   '越靠近 CPU：速度越快、容量越小、每字节成本越高。\n\n'
+   + FIG_HIERARCHY + '\n\n'
+   '**相邻两层通常差 10～100 倍**，这正是层次结构能成立的前提：只要绝大多数访问都停在上层，'
+   '整体表现就接近最快那一层，而成本接近最便宜那一层。\n\n'
+   '为什么"绝大多数访问能停在上层"？靠的是下一节的**局部性原理**——这是整个存储层次的理论基石，'
+   '不是经验性的观察。'),
   ('## 二、局部性原理',
    '- **时间局部性**：刚访问过的数据很快会再访问（循环变量）；\n'
    '- **空间局部性**：访问某地址后，附近地址很可能被访问（数组遍历）。\n\n'
@@ -83,7 +182,13 @@ write(
    '| 刷新 | 不需要 | 必须周期刷新 |\n'
    '| 速度 | 快 | 较慢 |\n'
    '| 密度/成本 | 低密度高成本 | 高密度低成本 |\n'
-   '| 用途 | Cache | 主存 |'),
+   '| 用途 | Cache | 主存 |\n\n'
+   + FIG_DRAM_ROW + '\n\n'
+   'DRAM 的地址是**行列复用**的：先用 RAS 激活一整行读进行缓冲（慢，几十 ns），'
+   '再用 CAS 从行缓冲里取某一列（快得多）。\n\n'
+   '这解释了一个常被当成"玄学"的现象：**顺序访问比随机访问快很多**。'
+   '顺序访问大概率落在同一行，只需要一次行激活；随机访问几乎每次都要换行，'
+   '每次都付那笔昂贵的激活开销。数组按行遍历比按列遍历快，根源就在这里。'),
   ('## 二、DRAM 刷新',
    '电容电荷随时间泄漏，必须每隔一段时间读取并重写。常见刷新方式：\n\n'
    '- **集中刷新**：集中完成，产生死时间；\n'
@@ -151,7 +256,17 @@ write(
    '| 直接映射 | 唯一 | 硬件简单、查找快 | 冲突缺失高 |\n'
    '| 全相联 | 任意 | 冲突最少 | 比较器复杂 |\n'
    '| 组相联 | 组内任意 | 折中 | 需要组索引与多路比较 |\n\n'
-   '地址划分：标记 Tag | 组索引 Index | 块内偏移 Offset。'),
+   '地址划分：标记 Tag | 组索引 Index | 块内偏移 Offset。\n\n'
+   + FIG_CACHE_ADDR + '\n\n'
+   '**算位宽的顺序是固定的，别搞反**：先由块大小算 Offset，再由组数算 Index，Tag 是地址剩下的位。\n\n'
+   '```text\n'
+   'Offset 位数 = log2(块大小)\n'
+   'Index  位数 = log2(组数)，组数 = 总块数 / 相联度\n'
+   'Tag    位数 = 地址总位数 - Index - Offset\n'
+   '```\n\n'
+   '> [!NOTE] 直接映射和全相联只是组相联的两个极端\n'
+   '> 相联度 = 1 就是直接映射（组数 = 块数，Index 最长）；相联度 = 块数就是全相联'
+   '（组数 = 1，Index 为 0 位，全靠 Tag 比较）。记住这一点，三种映射只需要记一个公式。'),
   ('## 二、替换算法',
    '- **LRU**：替换最近最少使用；效果好但硬件复杂；\n'
    '- **FIFO**：替换最早进入；简单但可能替换常用块；\n'
@@ -221,14 +336,17 @@ write(
  [
   ('## 一、分页地址转换',
    '```text\n逻辑地址 = 页号 p + 页内偏移 d\n物理地址 = 页框号 f + 页内偏移 d\n```\n\n'
-   '页表按 p 查到 f，偏移 d 不变。页大小通常是 4 KB。'),
+   '页表按 p 查到 f，**偏移 d 原样不变**。页大小通常是 4 KB。\n\n'
+   + FIG_VIRTUAL_ADDR + '\n\n'
+   '偏移不变这一点很关键：它意味着地址转换**只换高位**，低 12 位（4 KB 页）直接透传。'
+   '所以虚拟地址和物理地址的页内位置永远相同，这也是为什么页大小必须是 2 的幂。'),
   ('## 二、页表项内容',
    '| 位 | 含义 |\n| --- | --- |\n'
    '| 有效位 | 页面是否在内存 |\n'
    '| 物理页框号 | 映射目标 |\n'
    '| 保护位 | 读/写/执行权限 |\n'
    '| 脏位 | 页面是否被修改 |\n'
-   '| 访问位 |  recently 是否被访问，用于置换 |'),
+   '| 访问位 | 最近是否被访问，用于置换算法 |'),
   ('## 三、TLB',
    'TLB 是页表项的 Cache。命中时直接得到页框号；缺失时查页表并更新 TLB。\n\n'
    '> [!TIP] 有效访存时间\n> `EMAT = 命中率×(TLB时间+访存) + 缺失率×(TLB时间+页表访问+访存)`\n\n'

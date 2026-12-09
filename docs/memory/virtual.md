@@ -18,7 +18,35 @@ summary: 虚拟存储器与分页机制：逻辑地址到物理地址的转换�
 物理地址 = 页框号 f + 页内偏移 d
 ```
 
-页表按 p 查到 f，偏移 d 不变。页大小通常是 4 KB。
+页表按 p 查到 f，**偏移 d 原样不变**。页大小通常是 4 KB。
+
+<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：虚拟地址转换先查 TLB，缺失才查页表，页表项无效则缺页">
+<text class="th" x="380" y="34" text-anchor="middle">地址转换：先查 TLB，缺失才查页表</text>
+<rect class="b1" x="30" y="95" width="130" height="46" rx="9"/>
+<text class="tb" x="95" y="111" text-anchor="middle" dominant-baseline="middle">虚拟地址</text>
+<text class="ts" x="95" y="131" text-anchor="middle" dominant-baseline="middle">页号 | 偏移</text>
+<line class="l" x1="160" y1="118" x2="200" y2="118" marker-end="url(#arr)"/>
+<rect class="b3" x="200" y="95" width="140" height="46" rx="9"/>
+<text class="tb" x="270" y="118" text-anchor="middle" dominant-baseline="middle">查 TLB</text>
+<line class="la" x1="340" y1="105" x2="390" y2="76" marker-end="url(#arr-a)"/>
+<rect class="b2" x="390" y="56" width="170" height="40" rx="8"/>
+<text class="ts" x="475" y="76" text-anchor="middle" dominant-baseline="middle">命中：直接得帧号</text>
+<line class="l" x1="340" y1="131" x2="390" y2="160" marker-end="url(#arr)"/>
+<rect class="b4" x="390" y="140" width="170" height="40" rx="8"/>
+<text class="ts" x="475" y="160" text-anchor="middle" dominant-baseline="middle">缺失：再查页表</text>
+<line class="la" x1="560" y1="76" x2="600" y2="105" marker-end="url(#arr-a)"/>
+<line class="l" x1="560" y1="160" x2="600" y2="131" marker-end="url(#arr)"/>
+<rect class="b2" x="600" y="95" width="140" height="46" rx="9"/>
+<text class="tb" x="670" y="118" text-anchor="middle" dominant-baseline="middle">物理地址</text>
+<text class="ta" x="475" y="198" text-anchor="middle">页表项无效 → 缺页中断</text>
+<rect class="bg" x="40" y="210" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="226" text-anchor="middle" dominant-baseline="middle">TLB 是页表的 Cache，命中率通常 99% 以上</text>
+</svg>
+<figcaption>图 2：TLB 命中是常态，查页表已经是慢路径，缺页更是</figcaption>
+</figure>
+
+偏移不变这一点很关键：它意味着地址转换**只换高位**，低 12 位（4 KB 页）直接透传。所以虚拟地址和物理地址的页内位置永远相同，这也是为什么页大小必须是 2 的幂。
 
 <figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：地址转换链路，TLB 命中时跳过内存中的页表查询">
@@ -56,7 +84,7 @@ summary: 虚拟存储器与分页机制：逻辑地址到物理地址的转换�
 | 物理页框号 | 映射目标 |
 | 保护位 | 读/写/执行权限 |
 | 脏位 | 页面是否被修改 |
-| 访问位 |  recently 是否被访问，用于置换 |
+| 访问位 | 最近是否被访问，用于置换算法 |
 
 ## 三、TLB
 
