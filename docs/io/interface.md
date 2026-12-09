@@ -55,6 +55,31 @@ summary: I/O 接口的作用、统一编址与独立编址，以及程序查询�
 
 统一编址指令简单但占用地址空间；独立编址译码简单但指令集增加。
 
+<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：统一编址与独立编址的地址空间划分差异">
+<text class="th" x="380" y="34" text-anchor="middle">统一编址 vs 独立编址</text>
+<text class="ts" x="40" y="76" dominant-baseline="middle">统一编址</text>
+<rect class="b2" x="150" y="58" width="400" height="36" rx="7"/>
+<text class="ts" x="350" y="76" text-anchor="middle" dominant-baseline="middle">内存地址空间</text>
+<rect class="b4" x="550" y="58" width="160" height="36" rx="7"/>
+<text class="ts" x="630" y="76" text-anchor="middle" dominant-baseline="middle">I/O 端口占一块</text>
+<text class="ts" x="380" y="110" text-anchor="middle">用普通访存指令即可，但吃掉内存地址空间</text>
+<text class="ts" x="40" y="148" dominant-baseline="middle">独立编址</text>
+<rect class="b2" x="150" y="130" width="340" height="36" rx="7"/>
+<text class="ts" x="320" y="148" text-anchor="middle" dominant-baseline="middle">内存地址空间（完整）</text>
+<rect class="b4" x="530" y="130" width="180" height="36" rx="7"/>
+<text class="ts" x="620" y="148" text-anchor="middle" dominant-baseline="middle">独立 I/O 空间</text>
+<text class="ts" x="380" y="182" text-anchor="middle">地址空间不冲突，但需要专门的 IN/OUT 指令</text>
+<rect class="bg" x="40" y="194" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="209" text-anchor="middle" dominant-baseline="middle">地址空间够用就统一编址，紧张就独立编址</text>
+</svg>
+<figcaption>图 2：两种编址的取舍，是在"指令简单"和"地址空间"之间选</figcaption>
+</figure>
+
+取舍很直接：**统一编址**下 I/O 端口就是一段特殊的内存地址，用普通访存指令就能操作，指令集不用增加；代价是这段地址被占掉，在地址空间紧张的系统上是实实在在的损失。
+
+**独立编址**把 I/O 单列一个空间，内存地址一分不少，但需要专门的 `IN` / `OUT` 指令，而且 CPU 要多一根信号线区分这次访问的是内存还是 I/O。
+
 ## 三、程序查询方式
 
 CPU 读状态端口 → 判断设备是否就绪 → 未就绪继续查询 → 就绪则传数据。

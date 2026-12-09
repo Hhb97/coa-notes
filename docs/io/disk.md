@@ -1,7 +1,7 @@
 ---
 level: 基础
 tags: [磁盘, 寻道时间, 旋转延迟, RAID, 固态硬盘]
-summary: 磁盘访问时间组成、调度思想、SSD 与 HDD 差异，以及RAID的基本级别。
+summary: 磁盘访问时间组成、调度思想、SSD 与 HDD 差异，以及 RAID 的基本级别。
 ---
 
 # 存储外设与磁盘
@@ -19,6 +19,35 @@ T访问 = T寻道 + T旋转 + T传输
 
 平均旋转延迟约为磁盘转半圈的时间。转速 7200 RPM：
 一圈 60/7200 ≈ 8.33 ms，平均旋转延迟 ≈ 4.17 ms。
+
+<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：磁盘访问时间由寻道、旋转延迟与传输三段组成">
+<text class="th" x="380" y="34" text-anchor="middle">磁盘访问时间：三段，量级完全不同</text>
+<text class="ts" x="40" y="76" dominant-baseline="middle">寻道</text>
+<rect class="b4" x="160" y="60" width="280" height="32" rx="7"/>
+<text class="tm" x="300" y="76" text-anchor="middle" dominant-baseline="middle">约 5~10 ms</text>
+<text class="ts" x="460" y="76" dominant-baseline="middle">机械臂移动，最慢</text>
+<text class="ts" x="40" y="116" dominant-baseline="middle">旋转延迟</text>
+<rect class="b3" x="160" y="100" width="180" height="32" rx="7"/>
+<text class="tm" x="250" y="116" text-anchor="middle" dominant-baseline="middle">约 4.17 ms</text>
+<text class="ts" x="360" y="116" dominant-baseline="middle">7200 RPM 转半圈</text>
+<text class="ts" x="40" y="156" dominant-baseline="middle">传输</text>
+<rect class="b2" x="160" y="140" width="60" height="32" rx="7"/>
+<text class="tm" x="190" y="156" text-anchor="middle" dominant-baseline="middle">&lt;1 ms</text>
+<text class="ts" x="240" y="156" dominant-baseline="middle">真正读数据的时间</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">优化磁盘性能 = 减少寻道，这就是调度算法和顺序读写的意义</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">SSD 没有寻道和旋转，所以随机读写比 HDD 快几个数量级</text>
+</svg>
+<figcaption>图 2：真正读数据的时间反而最短，大头全在"把磁头挪过去"</figcaption>
+</figure>
+
+**三段的量级完全不同**：寻道 5~10 ms、旋转 4.17 ms、传输不到 1 ms。也就是说真正读数据的时间最短，绝大部分开销花在「把磁头挪到正确位置」上。
+
+这解释了两件事：为什么**磁盘调度算法**（减少寻道）值得专门设计；以及为什么**顺序读写远快于随机读写**——顺序访问大概率落在同一磁道，寻道次数趋近于零。
+
+> [!TIP] SSD 为什么能快几个数量级
+> 它没有机械结构，寻道和旋转这两段直接消失，剩下的只有电子访问延迟。所以 SSD 的随机读写性能和顺序读写差距远小于 HDD。
 
 <figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：磁盘访问时间分解与优化方向">

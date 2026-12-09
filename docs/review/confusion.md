@@ -55,6 +55,39 @@ summary: 组成原理常见易混概念对比：CF/OF、原码/补码、Cache/�
 | TLB vs Cache | TLB 缓存地址映射；Cache 缓存数据 |
 | SRAM vs DRAM | SRAM 快无需刷新；DRAM 密度高需刷新 |
 
+<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：几组易混概念各自解决的问题">
+<text class="th" x="380" y="34" text-anchor="middle">易混概念：先问「它解决什么问题」</text>
+<rect class="b1" x="40" y="60" width="160" height="70" rx="9"/>
+<text class="tb" x="120" y="80" text-anchor="middle" dominant-baseline="middle">Cache</text>
+<text class="ts" x="120" y="102" text-anchor="middle" dominant-baseline="middle">缓解 CPU 与</text>
+<text class="ts" x="120" y="118" text-anchor="middle" dominant-baseline="middle">主存速度差</text>
+<rect class="b2" x="215" y="60" width="160" height="70" rx="9"/>
+<text class="tb" x="295" y="80" text-anchor="middle" dominant-baseline="middle">虚拟存储</text>
+<text class="ts" x="295" y="102" text-anchor="middle" dominant-baseline="middle">提供大地址空间</text>
+<text class="ts" x="295" y="118" text-anchor="middle" dominant-baseline="middle">与进程隔离</text>
+<rect class="b3" x="390" y="60" width="160" height="70" rx="9"/>
+<text class="tb" x="470" y="80" text-anchor="middle" dominant-baseline="middle">TLB</text>
+<text class="ts" x="470" y="102" text-anchor="middle" dominant-baseline="middle">缓存地址映射</text>
+<text class="ts" x="470" y="118" text-anchor="middle" dominant-baseline="middle">不是缓存数据</text>
+<rect class="b5" x="565" y="60" width="165" height="70" rx="9"/>
+<text class="tb" x="647" y="80" text-anchor="middle" dominant-baseline="middle">中断 / DMA</text>
+<text class="ts" x="647" y="102" text-anchor="middle" dominant-baseline="middle">降低 CPU 参与</text>
+<text class="ts" x="647" y="118" text-anchor="middle" dominant-baseline="middle">不是加快设备</text>
+<text class="ta" x="380" y="158" text-anchor="middle">问「解决什么问题」，比背「有什么区别」管用</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">Cache 和虚存都做「映射」，但一个为速度，一个为空间和保护</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">TLB 是虚存那条链路上的 Cache，别和数据 Cache 混为一谈</text>
+</svg>
+<figcaption>图 2：按"解决什么问题"归位，比按"有什么区别"记忆更不容易混</figcaption>
+</figure>
+
+**记这些对比有个更省力的办法：不要背"有什么区别"，而是问"它解决什么问题"。**
+
+Cache 和虚拟存储表面上都在做「映射」，所以容易混；但一个是为了**速度**（缓解 CPU 与主存的速度差），一个是为了**空间和保护**（给每个进程一个大而独立的地址空间）。目的不同，设计自然就不同。
+
+TLB 同理——它是**虚存那条链路上的 Cache**，缓存的是地址映射而不是数据，和数据 Cache 处在完全不同的位置上。
+
 ## 三、CPU 与 I/O
 
 | 对比 | 判断标准 |

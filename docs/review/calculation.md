@@ -72,9 +72,31 @@ Amdahl = 1 / [(1-Fe) + Fe/Se]
 | --- | --- |
 | 主存带宽 | bit 与 Byte 换算（÷8） |
 | DDR | MT/s 与 MHz 的区别 |
-| 磁盘 | 平均旋转延迟是半圈 |
+| 磁盘 | 平均旋转延迟是半圈，不是一圈 |
 | 浮点 | bias 与阶码偏移 |
 | 流水线 | 是否计入填充/排空 |
+
+<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：计算题里三个最常见的单位陷阱">
+<text class="th" x="380" y="34" text-anchor="middle">三个最常丢分的单位陷阱</text>
+<rect class="b4" x="40" y="58" width="230" height="36" rx="7"/>
+<text class="ts" x="155" y="76" text-anchor="middle" dominant-baseline="middle">bit vs Byte</text>
+<text class="ta" x="290" y="76" dominant-baseline="middle">带宽常以 bit/s 给，算容量要 ÷ 8</text>
+<rect class="b4" x="40" y="102" width="230" height="36" rx="7"/>
+<text class="ts" x="155" y="120" text-anchor="middle" dominant-baseline="middle">MT/s vs MHz</text>
+<text class="ta" x="290" y="120" dominant-baseline="middle">DDR 一个周期传两次</text>
+<rect class="b4" x="40" y="146" width="230" height="36" rx="7"/>
+<text class="ts" x="155" y="164" text-anchor="middle" dominant-baseline="middle">平均旋转延迟</text>
+<text class="ta" x="290" y="164" dominant-baseline="middle">是转半圈，不是一圈</text>
+<rect class="bg" x="40" y="190" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="205" text-anchor="middle" dominant-baseline="middle">这三处几乎每次计算题都会考，动笔前先把单位统一</text>
+</svg>
+<figcaption>图 2：公式背得再熟，单位错了结果也是错的</figcaption>
+</figure>
+
+前三个最常丢分：**带宽通常以 bit/s 给出**，换算成容量要除以 8；**DDR 一个时钟周期传两次数据**，所以 DDR4-3200 的实际时钟是 1600 MHz；**平均旋转延迟是转半圈**，不是一圈。
+
+公式本身都不难，丢分几乎全在单位上——动笔之前先把题目给的所有量换成统一单位，比算完再回头检查省事得多。
 
 ## 例子：综合题示例
 

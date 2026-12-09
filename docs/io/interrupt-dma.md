@@ -1,7 +1,7 @@
 ---
 level: 进阶
 tags: [中断, DMA, 中断向量, 周期窃取]
-summary: 中断响应流程与 DMA 传输机制，对比两者在 CPU 参与程度、响应速度与数据量大方面的差异。
+summary: 中断响应流程与 DMA 传输机制，对比两者在 CPU 参与程度、响应速度与数据量方面的差异。
 ---
 
 # 中断与 DMA
@@ -18,6 +18,40 @@ summary: 中断响应流程与 DMA 传输机制，对比两者在 CPU 参与程�
 3. 若允许中断，关中断、保存 PC/PSW；
 4. 取中断向量，转入服务程序；
 5. 保护现场 → 处理 → 恢复现场 → 开中断 → 返回。
+
+<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：中断方式每传一次都要 CPU 介入，DMA 只在首尾介入">
+<text class="th" x="380" y="34" text-anchor="middle">中断 vs DMA：CPU 要介入几次</text>
+<text class="ts" x="40" y="78" dominant-baseline="middle">中断方式</text>
+<rect class="b4" x="150" y="60" width="110" height="36" rx="7"/>
+<text class="tm" x="205" y="78" text-anchor="middle" dominant-baseline="middle">CPU 介入</text>
+<rect class="b2" x="270" y="60" width="110" height="36" rx="7"/>
+<text class="tm" x="325" y="78" text-anchor="middle" dominant-baseline="middle">传 1 次</text>
+<rect class="b4" x="390" y="60" width="110" height="36" rx="7"/>
+<text class="tm" x="445" y="78" text-anchor="middle" dominant-baseline="middle">CPU 介入</text>
+<rect class="b2" x="510" y="60" width="110" height="36" rx="7"/>
+<text class="tm" x="565" y="78" text-anchor="middle" dominant-baseline="middle">传 1 次</text>
+<text class="ts" x="640" y="78" dominant-baseline="middle">每次都要</text>
+<text class="ts" x="40" y="148" dominant-baseline="middle">DMA 方式</text>
+<rect class="b4" x="150" y="130" width="110" height="36" rx="7"/>
+<text class="tm" x="205" y="148" text-anchor="middle" dominant-baseline="middle">CPU 设置</text>
+<rect class="b2" x="270" y="130" width="350" height="36" rx="7"/>
+<text class="tm" x="445" y="148" text-anchor="middle" dominant-baseline="middle">DMA 控制器自己传一大块</text>
+<rect class="b4" x="630" y="130" width="100" height="36" rx="7"/>
+<text class="tm" x="680" y="148" text-anchor="middle" dominant-baseline="middle">CPU 收中断</text>
+<text class="ta" x="380" y="196" text-anchor="middle">DMA 只在开头和结尾各介入一次，中间完全不管</text>
+<rect class="bg" x="40" y="210" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="226" text-anchor="middle" dominant-baseline="middle">所以中断适合少量数据，DMA 适合大块数据——差别在 CPU 开销，不在速度</text>
+</svg>
+<figcaption>图 2：DMA 省的是 CPU 时间，不是传输时间</figcaption>
+</figure>
+
+**中断和 DMA 的根本差别是 CPU 要介入几次。** 中断方式下每传一次数据都要打断 CPU、保存现场、执行服务程序、恢复现场——传 1 KB 就是上千次这样的来回。
+
+DMA 则只在**开头**（设置源地址、目的地址、长度）和**结尾**（传完发中断）各介入一次，中间整块数据的搬运由 DMA 控制器独立完成。
+
+> [!NOTE] DMA 快的不是传输，是省下的 CPU 时间
+> 外设本身的速度并没有变。DMA 的价值在于让 CPU 在这段时间里能去干别的事，所以它适合**大块、连续**的数据；少量零散数据用中断反而更划算，不值得为它配置一次 DMA。
 
 <figure class="fig">
 <svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：中断与 DMA 都从外设请求开始，但数据搬运者不同">

@@ -2,6 +2,123 @@
 """组成原理：I/O 3 篇 + 复习 2 篇。"""
 from pagegen import write, fig
 
+# 页内第二张图：手写 SVG（pagegen.fig 只支持单行方块流程图）。
+# 注意 <figure> 内部不能有空行，check.py 会校验。
+FIG_IO_ADDRESSING = '''<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：统一编址与独立编址的地址空间划分差异">
+<text class="th" x="380" y="34" text-anchor="middle">统一编址 vs 独立编址</text>
+<text class="ts" x="40" y="76" dominant-baseline="middle">统一编址</text>
+<rect class="b2" x="150" y="58" width="400" height="36" rx="7"/>
+<text class="ts" x="350" y="76" text-anchor="middle" dominant-baseline="middle">内存地址空间</text>
+<rect class="b4" x="550" y="58" width="160" height="36" rx="7"/>
+<text class="ts" x="630" y="76" text-anchor="middle" dominant-baseline="middle">I/O 端口占一块</text>
+<text class="ts" x="380" y="110" text-anchor="middle">用普通访存指令即可，但吃掉内存地址空间</text>
+<text class="ts" x="40" y="148" dominant-baseline="middle">独立编址</text>
+<rect class="b2" x="150" y="130" width="340" height="36" rx="7"/>
+<text class="ts" x="320" y="148" text-anchor="middle" dominant-baseline="middle">内存地址空间（完整）</text>
+<rect class="b4" x="530" y="130" width="180" height="36" rx="7"/>
+<text class="ts" x="620" y="148" text-anchor="middle" dominant-baseline="middle">独立 I/O 空间</text>
+<text class="ts" x="380" y="182" text-anchor="middle">地址空间不冲突，但需要专门的 IN/OUT 指令</text>
+<rect class="bg" x="40" y="194" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="209" text-anchor="middle" dominant-baseline="middle">地址空间够用就统一编址，紧张就独立编址</text>
+</svg>
+<figcaption>图 2：两种编址的取舍，是在"指令简单"和"地址空间"之间选</figcaption>
+</figure>'''
+
+FIG_INT_VS_DMA = '''<figure class="fig">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：中断方式每传一次都要 CPU 介入，DMA 只在首尾介入">
+<text class="th" x="380" y="34" text-anchor="middle">中断 vs DMA：CPU 要介入几次</text>
+<text class="ts" x="40" y="78" dominant-baseline="middle">中断方式</text>
+<rect class="b4" x="150" y="60" width="110" height="36" rx="7"/>
+<text class="tm" x="205" y="78" text-anchor="middle" dominant-baseline="middle">CPU 介入</text>
+<rect class="b2" x="270" y="60" width="110" height="36" rx="7"/>
+<text class="tm" x="325" y="78" text-anchor="middle" dominant-baseline="middle">传 1 次</text>
+<rect class="b4" x="390" y="60" width="110" height="36" rx="7"/>
+<text class="tm" x="445" y="78" text-anchor="middle" dominant-baseline="middle">CPU 介入</text>
+<rect class="b2" x="510" y="60" width="110" height="36" rx="7"/>
+<text class="tm" x="565" y="78" text-anchor="middle" dominant-baseline="middle">传 1 次</text>
+<text class="ts" x="640" y="78" dominant-baseline="middle">每次都要</text>
+<text class="ts" x="40" y="148" dominant-baseline="middle">DMA 方式</text>
+<rect class="b4" x="150" y="130" width="110" height="36" rx="7"/>
+<text class="tm" x="205" y="148" text-anchor="middle" dominant-baseline="middle">CPU 设置</text>
+<rect class="b2" x="270" y="130" width="350" height="36" rx="7"/>
+<text class="tm" x="445" y="148" text-anchor="middle" dominant-baseline="middle">DMA 控制器自己传一大块</text>
+<rect class="b4" x="630" y="130" width="100" height="36" rx="7"/>
+<text class="tm" x="680" y="148" text-anchor="middle" dominant-baseline="middle">CPU 收中断</text>
+<text class="ta" x="380" y="196" text-anchor="middle">DMA 只在开头和结尾各介入一次，中间完全不管</text>
+<rect class="bg" x="40" y="210" width="680" height="32" rx="9"/>
+<text class="ts" x="380" y="226" text-anchor="middle" dominant-baseline="middle">所以中断适合少量数据，DMA 适合大块数据——差别在 CPU 开销，不在速度</text>
+</svg>
+<figcaption>图 2：DMA 省的是 CPU 时间，不是传输时间</figcaption>
+</figure>'''
+
+FIG_DISK_TIME = '''<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：磁盘访问时间由寻道、旋转延迟与传输三段组成">
+<text class="th" x="380" y="34" text-anchor="middle">磁盘访问时间：三段，量级完全不同</text>
+<text class="ts" x="40" y="76" dominant-baseline="middle">寻道</text>
+<rect class="b4" x="160" y="60" width="280" height="32" rx="7"/>
+<text class="tm" x="300" y="76" text-anchor="middle" dominant-baseline="middle">约 5~10 ms</text>
+<text class="ts" x="460" y="76" dominant-baseline="middle">机械臂移动，最慢</text>
+<text class="ts" x="40" y="116" dominant-baseline="middle">旋转延迟</text>
+<rect class="b3" x="160" y="100" width="180" height="32" rx="7"/>
+<text class="tm" x="250" y="116" text-anchor="middle" dominant-baseline="middle">约 4.17 ms</text>
+<text class="ts" x="360" y="116" dominant-baseline="middle">7200 RPM 转半圈</text>
+<text class="ts" x="40" y="156" dominant-baseline="middle">传输</text>
+<rect class="b2" x="160" y="140" width="60" height="32" rx="7"/>
+<text class="tm" x="190" y="156" text-anchor="middle" dominant-baseline="middle">&lt;1 ms</text>
+<text class="ts" x="240" y="156" dominant-baseline="middle">真正读数据的时间</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">优化磁盘性能 = 减少寻道，这就是调度算法和顺序读写的意义</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">SSD 没有寻道和旋转，所以随机读写比 HDD 快几个数量级</text>
+</svg>
+<figcaption>图 2：真正读数据的时间反而最短，大头全在"把磁头挪过去"</figcaption>
+</figure>'''
+
+FIG_UNIT_TRAPS = '''<figure class="fig">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：计算题里三个最常见的单位陷阱">
+<text class="th" x="380" y="34" text-anchor="middle">三个最常丢分的单位陷阱</text>
+<rect class="b4" x="40" y="58" width="230" height="36" rx="7"/>
+<text class="ts" x="155" y="76" text-anchor="middle" dominant-baseline="middle">bit vs Byte</text>
+<text class="ta" x="290" y="76" dominant-baseline="middle">带宽常以 bit/s 给，算容量要 ÷ 8</text>
+<rect class="b4" x="40" y="102" width="230" height="36" rx="7"/>
+<text class="ts" x="155" y="120" text-anchor="middle" dominant-baseline="middle">MT/s vs MHz</text>
+<text class="ta" x="290" y="120" dominant-baseline="middle">DDR 一个周期传两次</text>
+<rect class="b4" x="40" y="146" width="230" height="36" rx="7"/>
+<text class="ts" x="155" y="164" text-anchor="middle" dominant-baseline="middle">平均旋转延迟</text>
+<text class="ta" x="290" y="164" dominant-baseline="middle">是转半圈，不是一圈</text>
+<rect class="bg" x="40" y="190" width="680" height="30" rx="9"/>
+<text class="ts" x="380" y="205" text-anchor="middle" dominant-baseline="middle">这三处几乎每次计算题都会考，动笔前先把单位统一</text>
+</svg>
+<figcaption>图 2：公式背得再熟，单位错了结果也是错的</figcaption>
+</figure>'''
+
+FIG_CONFUSION_MAP = '''<figure class="fig">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：几组易混概念各自解决的问题">
+<text class="th" x="380" y="34" text-anchor="middle">易混概念：先问「它解决什么问题」</text>
+<rect class="b1" x="40" y="60" width="160" height="70" rx="9"/>
+<text class="tb" x="120" y="80" text-anchor="middle" dominant-baseline="middle">Cache</text>
+<text class="ts" x="120" y="102" text-anchor="middle" dominant-baseline="middle">缓解 CPU 与</text>
+<text class="ts" x="120" y="118" text-anchor="middle" dominant-baseline="middle">主存速度差</text>
+<rect class="b2" x="215" y="60" width="160" height="70" rx="9"/>
+<text class="tb" x="295" y="80" text-anchor="middle" dominant-baseline="middle">虚拟存储</text>
+<text class="ts" x="295" y="102" text-anchor="middle" dominant-baseline="middle">提供大地址空间</text>
+<text class="ts" x="295" y="118" text-anchor="middle" dominant-baseline="middle">与进程隔离</text>
+<rect class="b3" x="390" y="60" width="160" height="70" rx="9"/>
+<text class="tb" x="470" y="80" text-anchor="middle" dominant-baseline="middle">TLB</text>
+<text class="ts" x="470" y="102" text-anchor="middle" dominant-baseline="middle">缓存地址映射</text>
+<text class="ts" x="470" y="118" text-anchor="middle" dominant-baseline="middle">不是缓存数据</text>
+<rect class="b5" x="565" y="60" width="165" height="70" rx="9"/>
+<text class="tb" x="647" y="80" text-anchor="middle" dominant-baseline="middle">中断 / DMA</text>
+<text class="ts" x="647" y="102" text-anchor="middle" dominant-baseline="middle">降低 CPU 参与</text>
+<text class="ts" x="647" y="118" text-anchor="middle" dominant-baseline="middle">不是加快设备</text>
+<text class="ta" x="380" y="158" text-anchor="middle">问「解决什么问题」，比背「有什么区别」管用</text>
+<rect class="bg" x="40" y="176" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">Cache 和虚存都做「映射」，但一个为速度，一个为空间和保护</text>
+<text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">TLB 是虚存那条链路上的 Cache，别和数据 Cache 混为一谈</text>
+</svg>
+<figcaption>图 2：按"解决什么问题"归位，比按"有什么区别"记忆更不容易混</figcaption>
+</figure>'''
+
 write(
  'io/interface','基础',['I/O接口','端口编址','程序查询','接口电路'],
  'I/O 接口的作用、统一编址与独立编址，以及程序查询方式的工作流程。',
@@ -19,7 +136,12 @@ write(
    '| 方式 | 特点 |\n| --- | --- |\n'
    '| 统一编址 | I/O 端口占用内存地址空间，访存指令即可操作 |\n'
    '| 独立编址 | I/O 地址空间独立，需要 IN/OUT 指令 |\n\n'
-   '统一编址指令简单但占用地址空间；独立编址译码简单但指令集增加。'),
+   '统一编址指令简单但占用地址空间；独立编址译码简单但指令集增加。\n\n'
+   + FIG_IO_ADDRESSING + '\n\n'
+   '取舍很直接：**统一编址**下 I/O 端口就是一段特殊的内存地址，用普通访存指令就能操作，'
+   '指令集不用增加；代价是这段地址被占掉，在地址空间紧张的系统上是实实在在的损失。\n\n'
+   '**独立编址**把 I/O 单列一个空间，内存地址一分不少，但需要专门的 `IN` / `OUT` 指令，'
+   '而且 CPU 要多一根信号线区分这次访问的是内存还是 I/O。'),
   ('## 三、程序查询方式',
    'CPU 读状态端口 → 判断设备是否就绪 → 未就绪继续查询 → 就绪则传数据。\n\n'
    '优点：实现简单；缺点：CPU 空转，无法处理其他任务。'),
@@ -66,7 +188,7 @@ outb(CMD_PORT, ACK);                   // 应答设备
 
 write(
  'io/interrupt-dma','进阶',['中断','DMA','中断向量','周期窃取'],
- '中断响应流程与 DMA 传输机制，对比两者在 CPU 参与程度、响应速度与数据量大方面的差异。',
+ '中断响应流程与 DMA 传输机制，对比两者在 CPU 参与程度、响应速度与数据量方面的差异。',
  '中断与 DMA',
  ['中断让外设主动通知 CPU，避免轮询；DMA 让外设直接与内存交换数据，绕过 CPU。',
   '中断适合少量、随机事件；DMA 适合大块连续数据。',
@@ -77,7 +199,15 @@ write(
    '2. CPU 在指令边界采样并判优；\n'
    '3. 若允许中断，关中断、保存 PC/PSW；\n'
    '4. 取中断向量，转入服务程序；\n'
-   '5. 保护现场 → 处理 → 恢复现场 → 开中断 → 返回。'),
+   '5. 保护现场 → 处理 → 恢复现场 → 开中断 → 返回。\n\n'
+   + FIG_INT_VS_DMA + '\n\n'
+   '**中断和 DMA 的根本差别是 CPU 要介入几次。** 中断方式下每传一次数据都要打断 CPU、'
+   '保存现场、执行服务程序、恢复现场——传 1 KB 就是上千次这样的来回。\n\n'
+   'DMA 则只在**开头**（设置源地址、目的地址、长度）和**结尾**（传完发中断）各介入一次，'
+   '中间整块数据的搬运由 DMA 控制器独立完成。\n\n'
+   '> [!NOTE] DMA 快的不是传输，是省下的 CPU 时间\n'
+   '> 外设本身的速度并没有变。DMA 的价值在于让 CPU 在这段时间里能去干别的事，'
+   '所以它适合**大块、连续**的数据；少量零散数据用中断反而更划算，不值得为它配置一次 DMA。'),
   ('## 二、中断向量与优先级',
    '中断向量表存放服务程序入口地址。优先级可由硬件排队或软件屏蔽字决定。\n\n'
    '> [!TIP] 中断嵌套\n> 高优先级中断可打断低优先级服务程序，但要多保存一层现场。'),
@@ -135,7 +265,7 @@ write(
 
 write(
  'io/disk','基础',['磁盘','寻道时间','旋转延迟','RAID','固态硬盘'],
- '磁盘访问时间组成、调度思想、SSD 与 HDD 差异，以及RAID的基本级别。',
+ '磁盘访问时间组成、调度思想、SSD 与 HDD 差异，以及 RAID 的基本级别。',
  '存储外设与磁盘',
  ['机械磁盘访问时间 = 寻道时间 + 旋转延迟 + 传输时间。',
   'SSD 没有机械部件，随机访问快，但有写入放大与寿命问题。',
@@ -144,7 +274,15 @@ write(
   ('## 一、磁盘访问时间',
    '```text\nT访问 = T寻道 + T旋转 + T传输\n```\n\n'
    '平均旋转延迟约为磁盘转半圈的时间。转速 7200 RPM：\n'
-   '一圈 60/7200 ≈ 8.33 ms，平均旋转延迟 ≈ 4.17 ms。'),
+   '一圈 60/7200 ≈ 8.33 ms，平均旋转延迟 ≈ 4.17 ms。\n\n'
+   + FIG_DISK_TIME + '\n\n'
+   '**三段的量级完全不同**：寻道 5~10 ms、旋转 4.17 ms、传输不到 1 ms。'
+   '也就是说真正读数据的时间最短，绝大部分开销花在「把磁头挪到正确位置」上。\n\n'
+   '这解释了两件事：为什么**磁盘调度算法**（减少寻道）值得专门设计；'
+   '以及为什么**顺序读写远快于随机读写**——顺序访问大概率落在同一磁道，寻道次数趋近于零。\n\n'
+   '> [!TIP] SSD 为什么能快几个数量级\n'
+   '> 它没有机械结构，寻道和旋转这两段直接消失，剩下的只有电子访问延迟。'
+   '所以 SSD 的随机读写性能和顺序读写差距远小于 HDD。'),
   ('## 二、调度算法',
    '| 算法 | 特点 |\n| --- | --- |\n'
    '| FCFS | 公平但寻道长 |\n'
@@ -219,9 +357,15 @@ write(
    '| 场景 | 易错点 |\n| --- | --- |\n'
    '| 主存带宽 | bit 与 Byte 换算（÷8） |\n'
    '| DDR | MT/s 与 MHz 的区别 |\n'
-   '| 磁盘 | 平均旋转延迟是半圈 |\n'
+   '| 磁盘 | 平均旋转延迟是半圈，不是一圈 |\n'
    '| 浮点 | bias 与阶码偏移 |\n'
-   '| 流水线 | 是否计入填充/排空 |'),
+   '| 流水线 | 是否计入填充/排空 |\n\n'
+   + FIG_UNIT_TRAPS + '\n\n'
+   '前三个最常丢分：**带宽通常以 bit/s 给出**，换算成容量要除以 8；'
+   '**DDR 一个时钟周期传两次数据**，所以 DDR4-3200 的实际时钟是 1600 MHz；'
+   '**平均旋转延迟是转半圈**，不是一圈。\n\n'
+   '公式本身都不难，丢分几乎全在单位上——动笔之前先把题目给的所有量换成统一单位，'
+   '比算完再回头检查省事得多。'),
  ],
  fig([(25,66,130,44,'数据表示','补码/浮点','b1'),(185,66,130,44,'存储','Cache/带宽','b2'),
       (345,66,130,44,'CPU','CPI/流水线','b3'),(505,66,110,44,'I/O','中断/DMA','b5'),
@@ -277,7 +421,14 @@ write(
    '| 对比 | 判断标准 |\n| --- | --- |\n'
    '| Cache vs 虚存 | Cache 缓解 CPU-主存速度差；虚存提供大地址空间与保护 |\n'
    '| TLB vs Cache | TLB 缓存地址映射；Cache 缓存数据 |\n'
-   '| SRAM vs DRAM | SRAM 快无需刷新；DRAM 密度高需刷新 |'),
+   '| SRAM vs DRAM | SRAM 快无需刷新；DRAM 密度高需刷新 |\n\n'
+   + FIG_CONFUSION_MAP + '\n\n'
+   '**记这些对比有个更省力的办法：不要背"有什么区别"，而是问"它解决什么问题"。**\n\n'
+   'Cache 和虚拟存储表面上都在做「映射」，所以容易混；但一个是为了**速度**'
+   '（缓解 CPU 与主存的速度差），一个是为了**空间和保护**（给每个进程一个大而独立的地址空间）。'
+   '目的不同，设计自然就不同。\n\n'
+   'TLB 同理——它是**虚存那条链路上的 Cache**，缓存的是地址映射而不是数据，'
+   '和数据 Cache 处在完全不同的位置上。'),
   ('## 三、CPU 与 I/O',
    '| 对比 | 判断标准 |\n| --- | --- |\n'
    '| 指令周期 vs 机器周期 vs 时钟周期 | 包含关系：指令 > 机器 > 时钟 |\n'
