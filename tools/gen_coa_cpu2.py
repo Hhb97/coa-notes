@@ -200,21 +200,73 @@ write(
    '吞吐率（单位时间完成指令数），而不是单条指令延迟。'),
   ('为什么流水线深度不能无限增加？',
    '流水线寄存器开销、冒险惩罚、分支预测失败代价与功耗都会上升。')],
- example=('算一次加速比', '''```text
-5 段流水线，主频相同，非流水每条 5T，流水每周期 T
-处理 100 条指令：
-
-非流水 = 100 × 5T = 500T
-流水   = (5 + 100 - 1) × T = 104T
-加速比 = 500 / 104 ≈ 4.81（接近上限 5）
-```'''),
- advanced=('理想与真实流水线', '''理想公式假设每周期都有一条指令进入且无停顿。真实流水线中：
+ example=('算一次加速比', '''
+5 段流水线，每段组合逻辑 2 ns，执行 100 条指令：
 
 ```text
-实际周期数 = 理想周期数 + 冒险停顿数
+非流水  = 100 × 5 × 2        = 1000 ns
+流水线  = (5 + 100 - 1) × 2  =  208 ns
+加速比  = 1000 / 208         = 4.81    （理论上限 5）
 ```
 
-后续 [流水线冒险](#/cpu/hazard) 讨论结构、数据和控制三类冒险，它们正是停顿的主要来源。''')
+指令数越多越接近上限，因为填充的 k-1 个周期被摊薄了：
+
+| 指令数 | 流水周期数 | 加速比 |
+| --- | --- | --- |
+| 10 | 14 | 3.57 |
+| 100 | 104 | 4.81 |
+| 1000 | 1004 | 4.98 |
+
+但上面算的是**理想情况**。加上段间锁存器的开销（每段 0.2 ns），时钟周期从 2 ns 变成 2.2 ns：
+
+```text
+流水线 = 104 × 2.2 = 228.8 ns
+加速比 = 1000 / 228.8 = 4.37
+```
+
+**还有一件容易混的事：流水线不缩短单条指令的延迟。** 一条指令仍然要走完 5 段，非流水是 10 ns，流水后反而是 11 ns（多了锁存开销）。
+
+流水线提高的是**吞吐**，不是延迟。这个区别在设计时很关键：要降低单次响应时间，加深流水线不但没用，还会更糟。
+'''),
+ advanced=('理想与真实流水线', '''
+既然加速比上限是段数 k，那把 k 做大不就行了？算一下就知道为什么不行。
+
+设总组合逻辑 10 ns，每级锁存开销 0.3 ns；分支占 20%，预测准确率 95%，预测失败要清空半条流水线：
+
+<figure class="fig">
+<svg viewBox="0 0 760 274" class="dg" role="img" aria-label="图 3：流水线段数加深时有效吞吐的收益递减">
+<text class="th" x="380" y="28" text-anchor="middle">段数翻倍，吞吐涨得越来越少</text>
+<text class="ts" x="24" y="76" dominant-baseline="middle">5 段</text>
+<rect class="b1" x="150" y="62" width="117" height="28" rx="5"/>
+<text class="ts" x="208" y="76" text-anchor="middle" dominant-baseline="middle">0.42 条/ns</text>
+<text class="ta" x="282" y="81">基准</text>
+<text class="ts" x="24" y="112" dominant-baseline="middle">10 段</text>
+<rect class="b2" x="150" y="98" width="203" height="28" rx="5"/>
+<text class="ts" x="251" y="112" text-anchor="middle" dominant-baseline="middle">0.73 条/ns</text>
+<text class="ta" x="368" y="117">涨 73%</text>
+<text class="ts" x="24" y="148" dominant-baseline="middle">20 段</text>
+<rect class="b3" x="150" y="134" width="315" height="28" rx="5"/>
+<text class="ts" x="307" y="148" text-anchor="middle" dominant-baseline="middle">1.14 条/ns</text>
+<text class="ta" x="480" y="153">涨 55%</text>
+<text class="ts" x="24" y="184" dominant-baseline="middle">40 段</text>
+<rect class="b4" x="150" y="170" width="420" height="28" rx="5"/>
+<text class="ts" x="360" y="184" text-anchor="middle" dominant-baseline="middle">1.52 条/ns</text>
+<text class="ta" x="585" y="189">涨 33%</text>
+<text class="ta" x="380" y="218" text-anchor="middle">而功耗随频率上升，复杂度随段数上升，所以实际停在十几级</text>
+<rect class="bg" x="40" y="232" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="249" text-anchor="middle" dominant-baseline="middle">段数越深，一次分支预测失败要清空的级数越多，惩罚也越大</text>
+</svg>
+<figcaption>图 3：收益递减来自两头——锁存开销摊不薄，分支惩罚却在变大</figcaption>
+</figure>
+
+三个限制因素，谁都绕不开：
+
+- **锁存开销不随段数摊薄。** 每级固定 0.3 ns，40 段时它占了周期的一半还多。
+- **分支惩罚随段数线性增长。** 5 段时清空 2 级，40 段时清空 20 级。即使预测准确率 95%，剩下那 5% 的代价也在翻倍。
+- **功耗随频率近似线性、随电压平方增长。** 这是 2005 年之后主频停止飙升的直接原因，也是设计转向多核的起点。
+
+所以现代处理器的段数大多落在 14 到 20 之间——**不是做不深，是再深就不划算了**。
+''')
 )
 
 write(
@@ -274,21 +326,79 @@ write(
    'load 数据在 MEM 阶段末才从存储器读出，后继 EX 阶段需要时数据尚未到位。'),
   ('动态分支预测的作用是什么？',
    '根据历史行为预测分支方向，提前取指，减少控制冒险造成的流水线停顿。')],
- example=('load-use 停顿', '''```text
-LW   R1, 0(R2)     # IF ID EX MEM WB
-ADD  R3, R1, R4    #    IF ID EX  ... 需要 R1
+ example=('load-use 停顿', '''
+```text
+lw   $t0, 0($s0)
+add  $t1, $t0, $s1     ← 要用 $t0
+```
 
-ADD 的 EX 比 LW 的 MEM 早，必须插入一个 bubble：
-LW   IF ID EX MEM WB
-ADD     IF ID -- EX MEM WB
-```'''),
- advanced=('从流水线到乱序', '''静态流水线按程序顺序发射指令，遇到冒险就停顿。乱序执行把「发射」与「提交」解耦：
+5 段流水线里，`lw` 的数据到 MEM 段末尾才拿到，而 `add` 在 EX 段开头就要用。**即使有数据前递，也必须停 1 个周期**——这是前递救不了的唯一一种数据冒险。
 
-- 发射阶段检查操作数是否就绪，就绪就先执行；
-- 重排序缓冲（ROB）保证按程序顺序提交结果；
-- 寄存器重命名消除 WAR/WAW 假相关。
+把三类冒险的代价加起来算一次 CPI：
 
-这是现代高性能 CPU 的核心，也是 [流水线冒险](#/cpu/hazard) 思想的延伸。''')
+```text
+数据冒险  load 占 25%，其中 40% 紧跟着用  → 0.25 × 0.40 × 1 = 0.10
+控制冒险  分支占 20%，预测失败 10%，罚 2 周期 → 0.20 × 0.10 × 2 = 0.04
+结构冒险  哈佛结构已分开取指与访存          → 0
+                                          ─────
+实际 CPI = 1 + 0.14 = 1.14
+```
+
+**性能比理想低 12%，而其中数据冒险占了七成。**
+
+编译器能把这 0.10 降下来：在 `lw` 和 `add` 之间插一条无关指令（指令调度），停顿就消失了。实测下来，开了调度的编译器能把 load-use 的占比从 40% 降到 15% 左右，CPI 从 1.14 回到 1.08。
+
+这也说明一件事：**流水线的实际性能是硬件和编译器一起决定的**。只看硬件设计算出来的 CPI，总会比实测乐观。
+'''),
+ advanced=('从流水线到乱序', '''
+顺序流水线遇到一条长延迟指令时，后面即使有不相关的指令也只能干等：
+
+<figure class="fig">
+<svg viewBox="0 0 760 274" class="dg" role="img" aria-label="图 3：顺序执行与乱序执行在遇到长延迟指令时的周期对比">
+<text class="th" x="380" y="28" text-anchor="middle">一条长延迟指令，后面能不能继续走</text>
+<text class="ts" x="24" y="79" dominant-baseline="middle">顺序执行</text>
+<rect class="b2" x="120" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="153" y="79" text-anchor="middle" dominant-baseline="middle">lw</text>
+<rect class="b4" x="190" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="223" y="79" text-anchor="middle" dominant-baseline="middle">停</text>
+<rect class="b4" x="260" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="293" y="79" text-anchor="middle" dominant-baseline="middle">停</text>
+<rect class="b4" x="330" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="363" y="79" text-anchor="middle" dominant-baseline="middle">停</text>
+<rect class="b2" x="400" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="433" y="79" text-anchor="middle" dominant-baseline="middle">add</text>
+<rect class="b2" x="470" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="503" y="79" text-anchor="middle" dominant-baseline="middle">sub</text>
+<rect class="b2" x="540" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="573" y="79" text-anchor="middle" dominant-baseline="middle">or</text>
+<rect class="b2" x="610" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="643" y="79" text-anchor="middle" dominant-baseline="middle">and</text>
+<text class="ts" x="24" y="129" dominant-baseline="middle">乱序执行</text>
+<rect class="b2" x="120" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="153" y="129" text-anchor="middle" dominant-baseline="middle">lw</text>
+<rect class="b3" x="190" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="223" y="129" text-anchor="middle" dominant-baseline="middle">sub</text>
+<rect class="b3" x="260" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="293" y="129" text-anchor="middle" dominant-baseline="middle">or</text>
+<rect class="b3" x="330" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="363" y="129" text-anchor="middle" dominant-baseline="middle">and</text>
+<rect class="b2" x="400" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="433" y="129" text-anchor="middle" dominant-baseline="middle">add</text>
+<text class="ta" x="380" y="172" text-anchor="middle">同样四条指令，顺序要 8 个周期，乱序 5 个</text>
+<rect class="bg" x="40" y="188" width="680" height="78" rx="9"/>
+<text class="th" x="380" y="208" text-anchor="middle">乱序买到的是「填空」，代价是三样东西</text>
+<text class="ts" x="380" y="232" text-anchor="middle">重排序缓冲、寄存器重命名、精确异常的恢复机制</text>
+<text class="ts" x="380" y="254" text-anchor="middle">芯片面积和功耗涨一大截，所以嵌入式核大多仍是顺序的</text>
+</svg>
+<figcaption>图 3：乱序不让任何一条指令变快，它只是把等待的空档填上</figcaption>
+</figure>
+
+**乱序执行不提高任何单条指令的速度**，它做的是在等待期间找别的活干。所以它的收益上限，取决于程序里有多少条**彼此无关**的指令可以挪上来——这个量叫指令级并行度。
+
+现实中的指令级并行度通常在 2 到 4 之间，这就是超标量宽度做到 4 到 6 之后收益明显变缓的原因：发射宽度再宽，也找不出那么多独立指令来填。
+
+**要继续提升，只能换维度**：同时跑两个线程（超线程，填的是另一个线程的指令）、或者干脆加核。这也是为什么单核性能在近二十年里涨得越来越慢，而核数越来越多。
+''')
 )
 
 write(
@@ -341,21 +451,65 @@ write(
    '总线位宽 × 频率 × 每周期传输次数；注意 bit 与 Byte 换算。'),
   ('突发传输的好处是什么？',
    '一次地址阶段后连续传多个数据，减少地址开销，提高有效带宽。')],
- example=('带宽计算', '''```text
-总线位宽 32 bit = 4 B
-时钟 100 MHz，1 传输/周期
-带宽 = 4 B × 100M = 400 MB/s
+ example=('带宽计算', '''
+同步总线，位宽 32 位、时钟 100 MHz、每个总线周期传一次：
 
-若突发长度 4，地址阶段占 1 周期、数据 4 周期：
-有效带宽 = 16 B / 5 周期 × 100M = 320 MB/s
-```'''),
- advanced=('仲裁与 QoS', '''总线仲裁本质上就是资源调度。高性能 SoC 中会给不同主设备（CPU、GPU、DMA）设置 QoS 优先级与带宽配额：
+```text
+最大带宽 = 32 bit × 100 MHz ÷ 8 = 400 MB/s
+```
 
-- 低延迟请求（CPU 取指）优先；
-- 大块 DMA 传输可延后但保证带宽；
-- 避免某个主设备长期霸占总线。
+但实际用不满，因为每次传输前要先仲裁、发地址：
 
-这与操作系统中的调度问题很像，只是发生在硬件层面。''')
+```text
+一次典型传输：仲裁 1 周期 + 地址 1 周期 + 数据 1 周期 = 3 周期
+有效带宽 = 400 / 3 ≈ 133 MB/s
+```
+
+**利用率只有三分之一。** 改成突发传输（一次地址带 8 个数据）：
+
+```text
+一次传输：仲裁 1 + 地址 1 + 数据 8 = 10 周期，传 32 字节
+有效带宽 = 32 B × 100 MHz / 10 = 320 MB/s，利用率 80%
+```
+
+突发长度从 1 加到 8，带宽涨了 1.4 倍——**而总线宽度和频率一个字没改**。
+
+这就是为什么现代总线协议都以突发为基本单位。代价是延迟：短小的随机访问要等整个突发走完，所以总线上混着大块传输和小块控制命令时，后者的延迟会被前者顶得很高。这正好引出下一节的仲裁问题。
+'''),
+ advanced=('仲裁与 QoS', '''
+仲裁策略决定的不是平均带宽，是**最低优先级设备的最坏等待时间**：
+
+<figure class="fig">
+<svg viewBox="0 0 760 270" class="dg" role="img" aria-label="图 3：三种仲裁策略下最低优先级设备的最坏等待时间">
+<text class="th" x="380" y="28" text-anchor="middle">最低优先级的设备，最坏要等多久</text>
+<rect class="b4" x="40" y="62" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="81" text-anchor="middle" dominant-baseline="middle">固定优先级</text>
+<text class="ta" x="250" y="86">理论上可能饿死，等待没有上限</text>
+<rect class="b3" x="40" y="108" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="127" text-anchor="middle" dominant-baseline="middle">轮询</text>
+<text class="ta" x="250" y="132">最坏等其余设备各一次，上限确定</text>
+<rect class="b2" x="40" y="154" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="173" text-anchor="middle" dominant-baseline="middle">带时限的优先级</text>
+<text class="ta" x="250" y="178">高优先级先走，但超时强制让出</text>
+<text class="ta" x="380" y="214" text-anchor="middle">8 个设备、每次传输 1 微秒：轮询最坏等 7 微秒，固定优先级无上限</text>
+<rect class="bg" x="40" y="228" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="245" text-anchor="middle" dominant-baseline="middle">实时系统要的是「上限确定」，而不是「平均最快」</text>
+</svg>
+<figcaption>图 3：平均吞吐最高的策略，往往是最坏延迟最差的那一个</figcaption>
+</figure>
+
+三者的取舍很清楚：
+
+| 策略 | 平均吞吐 | 最坏延迟 | 适合 |
+| --- | --- | --- | --- |
+| 固定优先级 | 高 | **无上限** | 优先级差异大且低优先级可等 |
+| 轮询 | 中 | 确定（n-1 次） | 设备地位接近 |
+| 带时限的优先级 | 较高 | 确定（时限 × n） | 既有实时要求又有性能要求 |
+
+**第三种是实际系统里最常见的**，因为前两种各自的缺点都致命：固定优先级下，一个高频的高优先级设备能把低优先级设备完全挤死；纯轮询下，紧急请求也要排队等一轮。
+
+现代片上总线（如 AXI）更进一步，把这件事做成了 QoS 等级加权：每个主设备有一个权重，仲裁器按权重分配带宽份额，同时给每个请求一个「最晚服务时间」。这样既保证了份额，也保证了上限——**本质上还是上面第三行那个思路**。
+''')
 )
 
 write(
@@ -404,26 +558,73 @@ write(
  [('为什么现代总线用串行差分？',
    '并行总线在高频下有时钟偏移与串扰问题；串行差分抗干扰好、速率高，可用多 lane 扩展带宽。'),
   ('PCIe 三层分别做什么？',
-   '事务层处理请求与完成，数据链路层处理序号与ACK，物理层处理编码与差分信号。'),
+   '事务层处理请求与完成，数据链路层处理序号与 ACK，物理层处理编码与差分信号。'),
   ('PCIe 3.0 x16 单向带宽约多少？',
    '单 lane 约 0.985 GB/s，x16 约 15.8 GB/s。'),
   ('GT/s 与有效带宽如何换算？',
    'GT/s 乘编码效率再除以 8 得有效 GB/s。')],
- example=('带宽换算', '''```text
-PCIe 3.0: 8 GT/s, 128b/130b
-单 lane 有效 = 8e9 × (128/130) / 8 ≈ 0.985 GB/s
-x4  ≈ 3.94 GB/s（单向）
-x16 ≈ 15.8 GB/s（单向）
+ example=('带宽换算', '''
+PCIe 的带宽要分三步算，每一步都有人算错：
 
-SSD 常用 x4，GPU 常用 x16。
-```'''),
- advanced=('DMA 与 IOMMU', '''设备通过 DMA 直接读写内存，绕过 CPU 但带来安全与地址转换问题：
+```text
+PCIe 4.0 ×16
+  单通道原始速率 16 GT/s
+  编码 128b/130b，有效率 = 128/130 = 98.5%
+  单向带宽 = 16 × 16 × 0.985 ÷ 8 = 31.5 GB/s
+```
 
-- IOMMU 把设备看到的虚拟地址（IOVA）映射到物理地址；
-- 防止设备 DMA 到未授权内存；
-- 虚拟化场景中支持设备直通。
+三个易错点：
 
-这把 [虚拟存储](#/memory/virtual) 的思想扩展到了 I/O 设备。''')
+- **GT/s 不是 Gbit/s。** GT 是每秒传输次数，要乘编码效率才是有效比特率。
+- **PCIe 3.0 及以后用 128b/130b，之前用 8b/10b。** 后者有效率只有 80%，差别很大：PCIe 2.0 ×16 是 8 GB/s，而不是按 98.5% 算出来的 10 GB/s。
+- **通常说的是单向。** 双向同时跑才是 63 GB/s，但多数场景不会双向打满。
+
+对照一下常见设备能吃掉多少：
+
+| 设备 | 需要的带宽 | 占 ×16 4.0 的比例 |
+| --- | --- | --- |
+| NVMe SSD（PCIe 4.0 ×4） | 约 7.9 GB/s | 25% |
+| 千兆网卡 | 0.125 GB/s | 0.4% |
+| 25G 网卡 | 3.1 GB/s | 10% |
+| 显卡（训练时） | 可打满 | 100% |
+
+**所以槽位不够用时，先看设备实际需要多少通道，而不是一律插 ×16。** 一块 25G 网卡插 ×4 槽完全够用，把 ×16 留给真正吃带宽的设备。
+'''),
+ advanced=('DMA 与 IOMMU', '''
+DMA 让设备绕过 CPU 直接读写内存，这既是它的价值，也是它的风险：
+
+<figure class="fig">
+<svg viewBox="0 0 760 266" class="dg" role="img" aria-label="图 3：带 IOMMU 时设备地址到物理地址的翻译路径">
+<text class="th" x="380" y="28" text-anchor="middle">设备发出的地址，到内存之前要翻译一次</text>
+<rect class="b1" x="20" y="66" width="150" height="48" rx="8"/>
+<text class="ts" x="95" y="84" text-anchor="middle" dominant-baseline="middle">设备</text>
+<text class="ts" x="95" y="102" text-anchor="middle" dominant-baseline="middle">发出设备地址</text>
+<line class="l" x1="170" y1="90" x2="188" y2="90" marker-end="url(#arr)"/>
+<rect class="b3" x="190" y="66" width="170" height="48" rx="8"/>
+<text class="ts" x="275" y="84" text-anchor="middle" dominant-baseline="middle">IOMMU</text>
+<text class="ts" x="275" y="102" text-anchor="middle" dominant-baseline="middle">查 IO 页表</text>
+<line class="l" x1="360" y1="90" x2="378" y2="90" marker-end="url(#arr)"/>
+<rect class="b2" x="380" y="66" width="170" height="48" rx="8"/>
+<text class="ts" x="465" y="84" text-anchor="middle" dominant-baseline="middle">物理地址</text>
+<text class="ts" x="465" y="102" text-anchor="middle" dominant-baseline="middle">同时做权限检查</text>
+<line class="l" x1="550" y1="90" x2="568" y2="90" marker-end="url(#arr)"/>
+<rect class="b5" x="570" y="66" width="170" height="48" rx="8"/>
+<text class="ts" x="655" y="84" text-anchor="middle" dominant-baseline="middle">内存</text>
+<text class="ts" x="655" y="102" text-anchor="middle" dominant-baseline="middle">真正读写</text>
+<text class="ta" x="380" y="144" text-anchor="middle">没有这一层时，设备直接用物理地址，它能访问整个内存</text>
+<rect class="bg" x="40" y="160" width="680" height="98" rx="9"/>
+<text class="th" x="380" y="180" text-anchor="middle">IOMMU 买到三样东西</text>
+<text class="ts" x="380" y="204" text-anchor="middle">隔离：一个设备的错误 DMA 碰不到别的内存区域</text>
+<text class="ts" x="380" y="226" text-anchor="middle">虚拟化：虚拟机可以直通设备，各看各的地址空间</text>
+<text class="ts" x="380" y="248" text-anchor="middle">代价：多一层页表查询，以及 IOTLB 未命中时的额外延迟</text>
+</svg>
+<figcaption>图 3：没有 IOMMU 的 DMA，等于给每个外设一把内存的万能钥匙</figcaption>
+</figure>
+
+**没有 IOMMU 时，一个驱动的 bug 或一块被改装过的外设，可以读写任意物理内存**——包括内核代码段。这类攻击有个专门的名字叫 DMA 攻击，雷电接口刚普及时出过不少事。
+
+IOMMU 的代价是实打实的：每次 DMA 都要查 IO 页表，虽然有 IOTLB 缓存，但在小包高频的场景（比如高速网卡收包）下命中率不高，会吃掉可观的延迟。所以高性能场景里常见的折中是**用大页建立 IO 映射**，减少 IOTLB 的表项压力——和前面虚拟存储那页用大页的思路完全一样。
+''')
 )
 
 print('coa cpu2 done')

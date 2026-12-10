@@ -23,7 +23,7 @@ summary: CISC 与 RISC 的设计哲学差异，以及为什么现代 x86 与 ARM
 | 代码密度 | 高 | 较低（但 Thumb 等改善） |
 
 <figure class="fig">
-<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：现代 x86 把 CISC 指令译码成微操作，再用 RISC 式流水线执行">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 1：现代 x86 把 CISC 指令译码成微操作，再用 RISC 式流水线执行">
 <text class="th" x="380" y="34" text-anchor="middle">现代 x86：外面 CISC，里面 RISC</text>
 <rect class="b3" x="40" y="80" width="170" height="50" rx="9"/>
 <text class="tb" x="125" y="96" text-anchor="middle" dominant-baseline="middle">CISC 指令</text>
@@ -48,7 +48,7 @@ summary: CISC 与 RISC 的设计哲学差异，以及为什么现代 x86 与 ARM
 <text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">所以「CISC 还是 RISC」在今天更多是指令集层面的区别</text>
 <text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">微架构上，x86 和 ARM 内部都是流水线化的 RISC 风格执行引擎</text>
 </svg>
-<figcaption>图 2：复杂指令被拆成简单微操作，流水线才跑得起来</figcaption>
+<figcaption>图 1：复杂指令被拆成简单微操作，流水线才跑得起来</figcaption>
 </figure>
 
 这张表描述的是**指令集层面**的差异。但现代 x86 在微架构上早就不是传统 CISC 了：取指之后先由译码器把一条复杂指令**拆成若干条微操作（μop）**，后端再用典型的 RISC 式流水线执行。
@@ -56,7 +56,7 @@ summary: CISC 与 RISC 的设计哲学差异，以及为什么现代 x86 与 ARM
 所以今天说"x86 是 CISC、ARM 是 RISC"，指的是**对外暴露的指令集**；两者内部的执行引擎长得相当像。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：现代 x86 把 CISC 指令翻译为 RISC 风格微操作">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：现代 x86 把 CISC 指令翻译为 RISC 风格微操作">
 <text class="ts" x="380" y="24" text-anchor="middle">ISA 影响软件，微架构决定实现</text>
 <rect class="b1" x="25" y="66" width="150" height="44" rx="9"/>
 <rect class="b2" x="195" y="66" width="150" height="44" rx="9"/>
@@ -76,7 +76,7 @@ summary: CISC 与 RISC 的设计哲学差异，以及为什么现代 x86 与 ARM
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">CISC 重功能 · RISC 重规整 · 现代趋向融合</text>
 </svg>
-<figcaption>图 1：现代 x86 把 CISC 指令翻译为 RISC 风格微操作</figcaption>
+<figcaption>图 2：现代 x86 把 CISC 指令翻译为 RISC 风格微操作</figcaption>
 </figure>
 
 ## 二、为什么 RISC 便于流水线
@@ -100,12 +100,38 @@ x86 把复杂指令译码为若干微操作（uops），后端按 RISC 风格执
 
 ## 例子：同一操作的对比
 
-```c
-c = a + b;   // a,b 在内存
+C 语句 `a[i] = a[i] + 1`，其中 `a` 的基址在寄存器、`i` 在寄存器：
+
+**RISC（如 RISC-V）要四条：**
+
+```text
+slli  t0, i, 2        # i × 4，算字节偏移
+add   t0, a, t0       # 基址 + 偏移
+lw    t1, 0(t0)       # 取
+addi  t1, t1, 1       # 加
+sw    t1, 0(t0)       # 存
 ```
 
-CISC：一条 `ADD c, a, b` 可能直接完成（访存+加法+写回）。
-RISC：`LW R1,a; LW R2,b; ADD R3,R1,R2; SW R3,c`，四条指令但每条简单规整。
+五条指令，每条 4 字节，共 20 字节。
+
+**CISC（如 x86）一条就够：**
+
+```text
+add  dword [rax + rbx*4], 1
+```
+
+一条指令，约 4 字节。
+
+| | RISC | CISC |
+| --- | --- | --- |
+| 指令条数 | 5 | 1 |
+| 代码字节数 | 20 | 4 |
+| 实际执行的微操作 | 5 | **约 4**（内部仍要拆） |
+| 译码复杂度 | 低 | 高 |
+
+**最关键的是第三行**：x86 那一条指令在芯片内部会被拆成「取地址、读内存、加、写内存」几个微操作，执行的工作量和 RISC 差不多。
+
+所以「CISC 一条顶五条所以更快」是错的——**省下来的是代码体积和取指带宽，不是执行时间**。
 
 ## 深化：代码密度与性能
 
@@ -118,13 +144,38 @@ RISC：`LW R1,a; LW R2,b; ADD R3,R1,R2; SW R3,c`，四条指令但每条简单�
 
 ## 进阶：ISA 的生命周期
 
-ISA 比微架构稳定得多：x86 从 1978 年至今仍兼容，而微架构每几年就换代。
+今天的 x86 处理器，内部其实是一台 RISC 机器：
 
-这也解释了：
+<figure class="fig">
+<svg viewBox="0 0 760 246" class="dg" role="img" aria-label="图 3：复杂指令在处理器内部被拆成多个微操作">
+<text class="th" x="380" y="28" text-anchor="middle">复杂指令在芯片内部仍被拆成简单操作</text>
+<rect class="b1" x="30" y="66" width="190" height="46" rx="8"/>
+<text class="ts" x="125" y="84" text-anchor="middle" dominant-baseline="middle">一条复杂指令</text>
+<text class="ts" x="125" y="102" text-anchor="middle" dominant-baseline="middle">内存加法，一步完成</text>
+<line class="l" x1="220" y1="89" x2="238" y2="89" marker-end="url(#arr)"/>
+<rect class="b3" x="240" y="66" width="190" height="46" rx="8"/>
+<text class="ts" x="335" y="84" text-anchor="middle" dominant-baseline="middle">译码器拆解</text>
+<text class="ts" x="335" y="102" text-anchor="middle" dominant-baseline="middle">拆成三到四个微操作</text>
+<line class="l" x1="430" y1="89" x2="448" y2="89" marker-end="url(#arr)"/>
+<rect class="b2" x="450" y="66" width="280" height="46" rx="8"/>
+<text class="ts" x="590" y="84" text-anchor="middle" dominant-baseline="middle">读内存、相加、写回</text>
+<text class="ts" x="590" y="102" text-anchor="middle" dominant-baseline="middle">各自进流水线乱序执行</text>
+<text class="ta" x="380" y="144" text-anchor="middle">所以「CISC 慢、RISC 快」在今天基本不成立</text>
+<rect class="bg" x="40" y="160" width="680" height="78" rx="9"/>
+<text class="th" x="380" y="180" text-anchor="middle">真正还在的差别只有两条</text>
+<text class="ts" x="380" y="204" text-anchor="middle">译码复杂度：变长指令的译码器更大、更耗电</text>
+<text class="ts" x="380" y="226" text-anchor="middle">指令密度：同一段程序，复杂指令集的代码体积更小</text>
+</svg>
+<figcaption>图 3：指令集是对外的接口，内部实现早就跟它分家了</figcaption>
+</figure>
 
-- 软件生态绑定 ISA，迁移成本极高；
-- 新 ISA（如 RISC-V）的价值在于开放与可扩展；
-- 组成原理课程重点讲微机制，体系结构课程讨论 ISA 设计。
+**指令集是一份接口契约，不是实现。** 这句话的实际后果有三条：
+
+- **老指令永远不能删。** 为了兼容三十年前的二进制程序，x86 至今保留着实模式和一堆没人用的指令。它们不占执行资源，但占译码器的面积和验证成本。
+- **新能力靠扩展加。** SIMD 从 MMX 到 SSE 到 AVX-512，每一代都是往同一个 ISA 上贴新指令。所以判断一颗 CPU 能不能跑某个程序，看的不是架构名，是支持哪些扩展。
+- **同一个 ISA 可以有完全不同的实现。** 同样是 x86，服务器核做宽发射大缓存，低功耗核做窄发射顺序执行——性能差十倍，但跑同一份二进制。
+
+这也是 RISC-V 设计时特别强调「基础指令集极小 + 模块化扩展」的原因：**它想避免的正是 x86 那种「只能加不能减」的积累**。
 
 ## 常见坑
 

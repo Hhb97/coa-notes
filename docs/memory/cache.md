@@ -22,7 +22,7 @@ summary: Cache 的直接映射、全相联与组相联，替换算法与写策�
 地址划分：标记 Tag | 组索引 Index | 块内偏移 Offset。
 
 <figure class="fig">
-<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：主存地址切成 Tag、Index 与 Offset 三段，以及各段位宽的推算">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 1：主存地址切成 Tag、Index 与 Offset 三段，以及各段位宽的推算">
 <text class="th" x="380" y="34" text-anchor="middle">地址怎么切：Tag | Index | Offset</text>
 <rect class="b3" x="60" y="70" width="340" height="40" rx="8"/>
 <text class="tb" x="230" y="90" text-anchor="middle" dominant-baseline="middle">Tag</text>
@@ -39,7 +39,7 @@ summary: Cache 的直接映射、全相联与组相联，替换算法与写策�
 <text class="tm" x="380" y="208" text-anchor="middle" dominant-baseline="middle">Tag = 32 - 6 - 6 = 20</text>
 <text class="ts" x="380" y="238" text-anchor="middle">换一个参数，三段位宽都要重算</text>
 </svg>
-<figcaption>图 2：先算 Offset，再算 Index，Tag 是剩下的——顺序别反</figcaption>
+<figcaption>图 1：先算 Offset，再算 Index，Tag 是剩下的——顺序别反</figcaption>
 </figure>
 
 **算位宽的顺序是固定的，别搞反**：先由块大小算 Offset，再由组数算 Index，Tag 是地址剩下的位。
@@ -54,7 +54,7 @@ Tag    位数 = 地址总位数 - Index - Offset
 > 相联度 = 1 就是直接映射（组数 = 块数，Index 最长）；相联度 = 块数就是全相联（组数 = 1，Index 为 0 位，全靠 Tag 比较）。记住这一点，三种映射只需要记一个公式。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：Cache 访问流程，命中走快速路径，缺失触发调块">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：Cache 访问流程，命中走快速路径，缺失触发调块">
 <text class="ts" x="380" y="24" text-anchor="middle">映射决定放哪，替换决定挤谁，写策略决定何时写回</text>
 <rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>
 <rect class="b2" x="180" y="66" width="130" height="44" rx="9"/>
@@ -78,7 +78,7 @@ Tag    位数 = 地址总位数 - Index - Offset
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">Tavg = 命中时间 + 缺失率×缺失惩罚</text>
 </svg>
-<figcaption>图 1：Cache 访问流程，命中走快速路径，缺失触发调块</figcaption>
+<figcaption>图 2：Cache 访问流程，命中走快速路径，缺失触发调块</figcaption>
 </figure>
 
 ## 二、替换算法
@@ -112,13 +112,32 @@ Tavg = 命中时间 + 缺失率 × 缺失惩罚
 
 ## 例子：Cache 参数计算
 
+一个 32 KB、4 路组相联、块大小 64 B 的 Cache，32 位地址：
+
 ```text
-Cache 容量 16 KB，块大小 64 B，4 路组相联
-块数 = 16KB / 64B = 256
-组数 = 256 / 4 = 64 → Index 需 6 位
-Offset = log2(64) = 6 位
-Tag 位数 = 32 - 6 - 6 = 20 位
+组数 = 32 KB ÷ (64 B × 4) = 128 组
+块内偏移 = log2(64)  = 6 位
+组索引   = log2(128) = 7 位
+标记     = 32 - 6 - 7 = 19 位
 ```
+
+某程序访存 1000 次、缺失 40 次，命中时间 1 ns、缺失惩罚 100 ns：
+
+```text
+缺失率 4%，平均访存 = 1 + 0.04 × 100 = 5 ns
+```
+
+现在把命中率从 96% 降到 90%：
+
+```text
+缺失率 10%，平均访存 = 1 + 0.10 × 100 = 11 ns
+```
+
+**命中率只降了 6 个百分点，平均访存翻了一倍多。**
+
+这就是为什么调优时要看**缺失率**而不是命中率：4% 到 10% 是 2.5 倍的关系，一眼就看得出严重性；而 96% 到 90% 看起来「只差一点」，很容易被忽略。
+
+一条实用的换算：缺失惩罚是命中时间的 100 倍时，**缺失率每增加 1 个百分点，平均访存就增加一个命中时间的量级**。
 
 ## 深化：三种缺失
 
@@ -129,21 +148,40 @@ Tag 位数 = 32 - 6 - 6 = 20 位
 > [!TIP] LRU 实现成本
 > 组相联度越高，完整 LRU 硬件越贵；实际常用近似 LRU。
 
-## 进阶：多级 Cache 与包含性
+## 进阶：三种映射方式的真实差别
 
-现代 CPU 有 L1/L2/L3 多级 Cache：
+映射方式决定的只有一件事：**同一个组里能放几个块**。它只影响冲突失效，对另外两类失效毫无帮助。
 
-- L1 最小最快，常分指令与数据；
-- L2/L3 更大但更慢；
-- 包含性策略决定上层 Cache 内容是否也在下层。
+<figure class="fig">
+<svg viewBox="0 0 760 294" class="dg" role="img" aria-label="图 3：同一串访问序列在三种映射方式下的命中次数">
+<text class="th" x="380" y="28" text-anchor="middle">同一串访问，三种映射的命中情况</text>
+<text class="ts" x="380" y="54" text-anchor="middle">访问块号序列：0、8、0、8、2，Cache 共 8 块</text>
+<rect class="b4" x="40" y="72" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="91" text-anchor="middle" dominant-baseline="middle">直接映射</text>
+<text class="ta" x="250" y="96">0 和 8 落在同一行，反复冲突，命中 1 次</text>
+<rect class="b3" x="40" y="118" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="137" text-anchor="middle" dominant-baseline="middle">二路组相联</text>
+<text class="ta" x="250" y="142">0 和 8 可以共存，命中 3 次</text>
+<rect class="b2" x="40" y="164" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="183" text-anchor="middle" dominant-baseline="middle">全相联</text>
+<text class="ta" x="250" y="188">只要没满就不冲突，命中 3 次</text>
+<text class="ta" x="380" y="226" text-anchor="middle">差别只在 0 和 8 这一对，而它们恰好是程序里最常见的步长</text>
+<rect class="bg" x="40" y="240" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="258" text-anchor="middle" dominant-baseline="middle">组相联买的是「冲突失效」这一类，不是「更高级」</text>
+<text class="ts" x="380" y="278" text-anchor="middle" dominant-baseline="middle">容量失效和强制失效，再高的相联度也救不了</text>
+</svg>
+<figcaption>图 3：相联度只对第三类失效有效，另外两类要靠别的手段</figcaption>
+</figure>
 
-平均访问时间要逐层展开：
+三类失效与各自的解法，对应关系是固定的：
 
-```text
-T = T_L1 + Miss_L1 × (T_L2 + Miss_L2 × T_mem)
-```
+| 失效类型 | 原因 | 有效手段 | 无效手段 |
+| --- | --- | --- | --- |
+| 强制失效 | 第一次访问 | 加大块、预取 | 提高相联度 |
+| 容量失效 | 工作集超过容量 | 加大容量、分块算法 | 提高相联度 |
+| 冲突失效 | 组满了但别处还空着 | **提高相联度**、改数据布局 | 加大块 |
 
-局部命中率很高时，下层缺失率要乘以上层缺失率才是全局缺失率。
+相联度也不是越高越好：每提高一倍，比较器数量翻倍、命中延迟上升。实际设计里 L1 常用 4 到 8 路（延迟优先），L2、L3 用 8 到 16 路（命中率优先）——**这个梯度本身就说明相联度是在拿延迟换命中率**。
 
 ## 常见坑
 

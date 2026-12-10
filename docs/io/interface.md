@@ -1,6 +1,6 @@
 ---
 level: 基础
-tags: [I/O接口, 端口编址, 程序查询, 接口电路]
+tags: [I/O 接口, 端口编址, 程序查询, 接口电路]
 summary: I/O 接口的作用、统一编址与独立编址，以及程序查询方式的工作流程。
 ---
 
@@ -32,7 +32,7 @@ summary: I/O 接口的作用、统一编址与独立编址，以及程序查询�
 <line class="l" x1="610" y1="88" x2="625" y2="88" marker-end="url(#arr)"/>
 <text class="ts" x="87" y="79" text-anchor="middle" dominant-baseline="middle">CPU</text>
 <text class="ts" x="87" y="98" text-anchor="middle" dominant-baseline="middle">地址/数据/控制</text>
-<text class="ts" x="237" y="79" text-anchor="middle" dominant-baseline="middle">I/O接口</text>
+<text class="ts" x="237" y="79" text-anchor="middle" dominant-baseline="middle">I/O 接口</text>
 <text class="ts" x="237" y="98" text-anchor="middle" dominant-baseline="middle">译码/缓冲</text>
 <text class="ts" x="387" y="79" text-anchor="middle" dominant-baseline="middle">状态端口</text>
 <text class="ts" x="387" y="98" text-anchor="middle" dominant-baseline="middle">就绪/忙</text>
@@ -95,13 +95,36 @@ CPU 读状态端口 → 判断设备是否就绪 → 未就绪继续查询 → �
 
 ## 例子：查询式输入流程
 
-```c
-while (!(inb(STATUS_PORT) & READY));   // 等就绪
-byte = inb(DATA_PORT);                 // 读数据
-outb(CMD_PORT, ACK);                   // 应答设备
+轮询能不能用，取决于设备有多快。主频 1 GHz，一次轮询约 100 条指令：
+
+**键盘**，每秒最多 10 个字符：
+
+```text
+为不丢字符，每秒轮询 100 次足够
+CPU 开销 = 100 × 100 ÷ 1e9 = 0.001%
 ```
 
-实际系统应加入超时退出，避免设备故障导致死循环。
+完全可以接受——键盘用轮询没有任何问题。
+
+**磁盘**，50 MB/s，每次传 4 字节：
+
+```text
+需要的轮询频率 = 50e6 ÷ 4 = 1250 万次/秒
+CPU 开销 = 1250万 × 100 = 12.5 亿条指令/秒
+而 CPU 一秒只能执行约 10 亿条
+```
+
+**CPU 跑满也跟不上，一条业务指令都执行不了。**
+
+这就是三种 I/O 方式的分界线：
+
+| 设备速率 | 可用方式 | 理由 |
+| --- | --- | --- |
+| 每秒几十次 | 轮询即可 | 开销可忽略，实现最简单 |
+| 每秒几千到几万次 | 中断 | 轮询开销开始明显，但中断还扛得住 |
+| 每秒百万次以上 | **必须 DMA** | 连中断都扛不住，要让设备自己搬 |
+
+注意这里的判据是**事件频率**，不是「设备快不快」。一块 SSD 如果每次传 1 MB，每秒只有 50 次传输完成事件，用中断完全够；真正要命的是「数据量大 + 每次传得少」的组合。
 
 ## 深化：查询方式的适用面
 
@@ -114,13 +137,43 @@ outb(CMD_PORT, ACK);                   // 应答设备
 
 ## 进阶：接口中的握手
 
-外设与 CPU 速度差异大，握手信号用于协调：
+轮询、中断、DMA 对 CPU 的占用差多少，一张图就清楚：
 
-- STROBE：主机通知设备数据有效；
-- ACK：设备确认已接收；
-- BUSY：设备正在处理。
+<figure class="fig">
+<svg viewBox="0 0 760 266" class="dg" role="img" aria-label="图 3：三种 I/O 控制方式读取同样数据时的 CPU 占用对比">
+<text class="th" x="380" y="28" text-anchor="middle">读同样一块数据，CPU 被占掉多少</text>
+<text class="ts" x="24" y="76" dominant-baseline="middle">程序查询</text>
+<rect class="b4" x="180" y="62" width="500" height="28" rx="5"/>
+<text class="ts" x="430" y="76" text-anchor="middle" dominant-baseline="middle">CPU 全程被占，100%</text>
+<text class="ts" x="24" y="112" dominant-baseline="middle">中断驱动</text>
+<rect class="b3" x="180" y="98" width="100" height="28" rx="5"/>
+<text class="ts" x="292" y="112" dominant-baseline="middle">约 20%，每传一小块中断一次</text>
+<text class="ts" x="24" y="148" dominant-baseline="middle">DMA</text>
+<rect class="b2" x="180" y="134" width="8" height="28" rx="3"/>
+<text class="ts" x="200" y="148" dominant-baseline="middle">不到 0.1%，全程只在结束时中断一次</text>
+<text class="ta" x="380" y="186" text-anchor="middle">三者的差别不在速度，在「谁来搬这些字节」</text>
+<rect class="bg" x="40" y="200" width="680" height="56" rx="9"/>
+<text class="ts" x="380" y="218" text-anchor="middle" dominant-baseline="middle">查询和中断都是 CPU 搬，区别只在等的时候干不干别的</text>
+<text class="ts" x="380" y="240" text-anchor="middle" dominant-baseline="middle">DMA 是控制器自己搬，CPU 只负责下命令和收通知</text>
+</svg>
+<figcaption>图 3：前两种在搬数据，第三种在发号施令</figcaption>
+</figure>
 
-这些信号本质上是硬件层的「状态机」，与软件层的同步原语思想一致。
+握手信号本身很简单，三根线就够：
+
+```text
+Ready     设备告诉 CPU：我准备好了
+Strobe    CPU 告诉设备：数据已放上总线
+Ack       设备告诉 CPU：我收到了
+```
+
+关键在于**谁等谁**：
+
+- **无条件传送**：不握手，CPU 假定设备总是就绪。只适用于时序完全确定的场合（比如固定延迟的简单外设），一旦设备偶尔慢一点就会丢数据。
+- **查询式**：CPU 反复读状态寄存器等 Ready。简单可靠，代价是上面算的那笔。
+- **中断式**：设备就绪时主动拉中断线。CPU 不用等，但每次事件都有固定的进出开销。
+
+**DMA 的本质是把这套握手从「CPU 与设备之间」挪到了「DMA 控制器与设备之间」。** CPU 退出循环，只在传输开始和结束时各参与一次——这也是为什么 DMA 要先拿总线控制权（见总线仲裁那一页），因为它现在是一个主设备了。
 
 ## 常见坑
 

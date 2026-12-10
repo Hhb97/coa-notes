@@ -148,24 +148,66 @@ write(
    '更好利用空间局部性、提高命中率，但一次缺失的传输时间变长，缺失惩罚增大。'),
   ('时间局部性与空间局部性区别是什么？',
    '时间局部性是同一数据近期可能再访问；空间局部性是相邻地址近期可能被访问。')],
- example=('局部性对程序的影响', '''```c
-// 按行遍历：空间局部性好
-for (i = 0; i < N; i++)
-    for (j = 0; j < M; j++)
-        a[i][j] += 1;
+ example=('局部性对程序的影响', '''
+一个 1024 × 1024 的 int 数组（4 MB），只改下标顺序，差别有多大：
 
-// 按列遍历：每次跨一行，Cache 命中率低
-for (j = 0; j < M; j++)
-    for (i = 0; i < N; i++)
-        a[i][j] += 1;
-```'''),
- advanced=('工作集与层次切换', '''工作集是程序在一段时间内频繁访问的页面/块集合。若工作集超过某层容量，就会频繁缺失（抖动）。
+```text
+行优先  for i: for j: a[i][j] += 1
+        一个 64 字节的块装 16 个 int，取一次能用 16 次
+        缺失率 ≈ 1/16 = 6.25%
 
-层次结构设计的本质是让「活跃工作集」尽量落在快速层。这也是为什么：
+列优先  for j: for i: a[i][j] += 1
+        每次跨 4096 字节，取回来的块只用 1 个 int 就被换掉
+        缺失率 ≈ 100%
+```
 
-- 循环体小、数据局部性好的程序性能优化空间大；
-- 随机访问大数组时 Cache 收益有限；
-- 操作系统调度会尽量保持进程的工作集在内存中。''')
+代入平均访存公式（命中 1 ns，缺失惩罚 100 ns）：
+
+```text
+行优先 = 1 + 0.0625 × 100 = 7.25 ns
+列优先 = 1 + 1.0000 × 100 = 101  ns
+```
+
+**慢 14 倍，而两段代码只差了两个下标的顺序。** 硬件一模一样、Cache 一样大、频率一样高。
+
+这就是层次存储的前提：它假设程序有局部性。假设不成立时，整套层次结构等于不存在——每次访问都要走最慢的那一层。
+
+所以性能问题先问「访问模式对不对」，再问「Cache 够不够大」。前者常常能改十倍，后者通常只有百分之几。
+'''),
+ advanced=('层次结构的两条假设', '''
+局部性不是一条，是两条，它们各自支撑层次结构的一半：
+
+- **时间局部性**：刚访问过的还会再访问。它支撑的是「把数据留在上层」。
+- **空间局部性**：访问了某个地址，附近的也会被访问。它支撑的是「一次搬一整块」。
+
+两条都失效时的样子：
+
+<figure class="fig">
+<svg viewBox="0 0 760 282" class="dg" role="img" aria-label="图 3：顺序访问与随机访问下层次存储的实际收益对比">
+<text class="th" x="380" y="28" text-anchor="middle">同样的层次结构，两种访问模式差一个数量级</text>
+<rect class="bg" x="30" y="52" width="330" height="150" rx="10"/>
+<text class="th" x="195" y="74" text-anchor="middle">顺序遍历一个数组</text>
+<text class="ts" x="195" y="104" text-anchor="middle">缺失率约 6%</text>
+<text class="ts" x="195" y="128" text-anchor="middle">平均访存 7.25 ns</text>
+<text class="ts" x="195" y="152" text-anchor="middle">一次缺失带回整块，后面全命中</text>
+<text class="ta" x="195" y="180" text-anchor="middle">层次结构在工作</text>
+<rect class="bg" x="400" y="52" width="330" height="150" rx="10"/>
+<text class="th" x="565" y="74" text-anchor="middle">随机访问同一个数组</text>
+<text class="ts" x="565" y="104" text-anchor="middle">缺失率接近 100%</text>
+<text class="ts" x="565" y="128" text-anchor="middle">平均访存 101 ns</text>
+<text class="ts" x="565" y="152" text-anchor="middle">每次都要去主存取一个新块</text>
+<text class="ta" x="565" y="180" text-anchor="middle">层次结构形同虚设</text>
+<text class="ta" x="380" y="226" text-anchor="middle">慢 14 倍，而硬件一模一样，差别只在访问顺序</text>
+<rect class="bg" x="40" y="240" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="257" text-anchor="middle" dominant-baseline="middle">所以加大 Cache 常常不如改数据布局有效</text>
+</svg>
+<figcaption>图 3：层次结构的收益全部建立在局部性上，前提不成立就归零</figcaption>
+</figure>
+
+链表遍历是两条同时失效的典型：节点在堆上随机分布（没有空间局部性），每个节点只访问一次（没有时间局部性）。这就是「链表比数组慢得多」的真正原因——不是指针解引用贵，是每一次都要等主存。
+
+反过来，知道了这两条，优化手段也就那几个：**把要一起用的数据放在一起**（结构体拆分、数组代替链表）、**缩小一次处理的数据量**（分块算法，让工作集装进 Cache）、**提高复用次数**（循环交换、循环合并）。
+''')
 )
 
 write(
@@ -225,22 +267,58 @@ write(
    '同一行已激活，无需重新发送行地址与等待行激活，直接按列读取。'),
   ('64 位 DDR4-3200 理论带宽约多少？',
    '8 B × 3200 MT/s ≈ 25.6 GB/s；双通道约 51.2 GB/s。')],
- example=('带宽计算', '''```text
-总线宽度 64 bit = 8 B
-DDR4-3200 有效 3200 MT/s
-单通道带宽 = 8 × 3200 = 25600 MB/s = 25.6 GB/s
-四通道 ≈ 102.4 GB/s
+ example=('带宽计算', '''
+DDR4-3200、64 位位宽、双通道，峰值带宽：
 
-如果程序随机访问且行命中率低，实际吞吐可能远低于理论值。
-```'''),
- advanced=('DRAM 的时序参数', '''常见时序如 `CL=16, tRCD=16, tRP=16, tRAS=36`：
+```text
+3200 MT/s × 64 bit × 2 通道 ÷ 8 = 51.2 GB/s
+```
 
-- CL：列地址到数据输出的延迟；
-- tRCD：行激活到列访问；
-- tRP：预充电时间；
-- tRAS：行激活最短保持时间。
+两个容易错的地方：**3200 是 MT/s 不是 MHz**（DDR 一个时钟传两次，实际时钟 1600 MHz）；**位宽给的是 bit，带宽要 Byte，所以除以 8**。
 
-这些参数决定随机访问延迟。高频但时序宽松的颗粒，实际延迟未必更低。''')
+但实测跑不到峰值：
+
+| 访问模式 | 实测带宽 | 占峰值 | 为什么 |
+| --- | --- | --- | --- |
+| 顺序读 | 约 42 GB/s | 82% | 行缓冲命中率高，多数访问只付 tCAS |
+| 跨行随机读 | 约 8 GB/s | 16% | 每次换行要付 tRP + tRCD + tCAS |
+
+**差了五倍多，而内存条和频率完全一样。** 这和上一页「局部性决定一切」是同一件事，只是发生在 DRAM 内部：行缓冲就是 DRAM 这一层的「Cache」。
+
+所以内存带宽这个指标单独看意义不大，要配上访问模式才有意义。跑分软件给的数字通常是顺序读，而真实程序落在哪一档，取决于它的数据布局。
+'''),
+ advanced=('时序分解与行缓冲', '''
+一次 DRAM 读要走哪几段，决定了上面那五倍差距从哪来：
+
+<figure class="fig">
+<svg viewBox="0 0 760 286" class="dg" role="img" aria-label="图 3：一次 DRAM 访问的三段时序与行命中的差别">
+<text class="th" x="380" y="28" text-anchor="middle">一次 DRAM 读，时间花在三段上</text>
+<text class="ts" x="24" y="76" dominant-baseline="middle">行激活 tRCD</text>
+<rect class="b1" x="150" y="62" width="140" height="28" rx="5"/>
+<text class="ts" x="220" y="76" text-anchor="middle" dominant-baseline="middle">14 ns</text>
+<text class="ts" x="24" y="112" dominant-baseline="middle">列选通 tCAS</text>
+<rect class="b2" x="150" y="98" width="140" height="28" rx="5"/>
+<text class="ts" x="220" y="112" text-anchor="middle" dominant-baseline="middle">14 ns</text>
+<text class="ts" x="24" y="148" dominant-baseline="middle">数据突发</text>
+<rect class="b3" x="150" y="134" width="40" height="28" rx="5"/>
+<text class="ts" x="198" y="148" dominant-baseline="middle">4 ns</text>
+<text class="ts" x="24" y="184" dominant-baseline="middle">预充电 tRP</text>
+<rect class="b4" x="150" y="170" width="140" height="28" rx="5"/>
+<text class="ts" x="220" y="184" text-anchor="middle" dominant-baseline="middle">14 ns</text>
+<text class="ts" x="380" y="216" text-anchor="middle">行命中只付 tCAS 约 14 ns；行未命中要 tRP 加 tRCD 加 tCAS，约 42 ns</text>
+<text class="ta" x="380" y="242" text-anchor="middle">所以连续访问同一行，比跨行访问快三倍</text>
+<rect class="bg" x="40" y="252" width="680" height="28" rx="9"/>
+<text class="ts" x="380" y="266" text-anchor="middle" dominant-baseline="middle">这就是行缓冲命中率，也是内存控制器要做访问重排的原因</text>
+</svg>
+<figcaption>图 3：三段里只有「数据突发」那 4 ns 是真正在传数据</figcaption>
+</figure>
+
+**一次访问里真正传数据的只有 4 ns，其余 42 ns 都是开销。** 这解释了两件事：
+
+**一、为什么内存控制器要做访问重排。** 收到一批请求后，它会把落在同一行的请求凑到一起连续发出，省掉中间的 tRP 和 tRCD。代价是乱序，所以需要额外的逻辑保证正确性。
+
+**二、为什么刷新会偷走带宽。** DRAM 靠电容存储，必须周期性刷新（典型 64 ms 内刷完所有行）。刷新期间那个 bank 不能访问，大约占掉 2% 到 5% 的时间——容量越大、刷新开销占比越高，这也是大容量内存条时序往往更松的原因之一。
+''')
 )
 
 write(
@@ -304,26 +382,68 @@ write(
    'Tavg = 命中时间 + 缺失率 × 缺失惩罚。'),
   ('Cache 缺失有哪三类？',
    '强制缺失（首次访问）、容量缺失（工作集过大）、冲突缺失（映射冲突）。')],
- example=('Cache 参数计算', '''```text
-Cache 容量 16 KB，块大小 64 B，4 路组相联
-块数 = 16KB / 64B = 256
-组数 = 256 / 4 = 64 → Index 需 6 位
-Offset = log2(64) = 6 位
-Tag 位数 = 32 - 6 - 6 = 20 位
-```'''),
- advanced=('多级 Cache 与包含性', '''现代 CPU 有 L1/L2/L3 多级 Cache：
-
-- L1 最小最快，常分指令与数据；
-- L2/L3 更大但更慢；
-- 包含性策略决定上层 Cache 内容是否也在下层。
-
-平均访问时间要逐层展开：
+ example=('Cache 参数计算', '''
+一个 32 KB、4 路组相联、块大小 64 B 的 Cache，32 位地址：
 
 ```text
-T = T_L1 + Miss_L1 × (T_L2 + Miss_L2 × T_mem)
+组数 = 32 KB ÷ (64 B × 4) = 128 组
+块内偏移 = log2(64)  = 6 位
+组索引   = log2(128) = 7 位
+标记     = 32 - 6 - 7 = 19 位
 ```
 
-局部命中率很高时，下层缺失率要乘以上层缺失率才是全局缺失率。''')
+某程序访存 1000 次、缺失 40 次，命中时间 1 ns、缺失惩罚 100 ns：
+
+```text
+缺失率 4%，平均访存 = 1 + 0.04 × 100 = 5 ns
+```
+
+现在把命中率从 96% 降到 90%：
+
+```text
+缺失率 10%，平均访存 = 1 + 0.10 × 100 = 11 ns
+```
+
+**命中率只降了 6 个百分点，平均访存翻了一倍多。**
+
+这就是为什么调优时要看**缺失率**而不是命中率：4% 到 10% 是 2.5 倍的关系，一眼就看得出严重性；而 96% 到 90% 看起来「只差一点」，很容易被忽略。
+
+一条实用的换算：缺失惩罚是命中时间的 100 倍时，**缺失率每增加 1 个百分点，平均访存就增加一个命中时间的量级**。
+'''),
+ advanced=('三种映射方式的真实差别', '''
+映射方式决定的只有一件事：**同一个组里能放几个块**。它只影响冲突失效，对另外两类失效毫无帮助。
+
+<figure class="fig">
+<svg viewBox="0 0 760 294" class="dg" role="img" aria-label="图 3：同一串访问序列在三种映射方式下的命中次数">
+<text class="th" x="380" y="28" text-anchor="middle">同一串访问，三种映射的命中情况</text>
+<text class="ts" x="380" y="54" text-anchor="middle">访问块号序列：0、8、0、8、2，Cache 共 8 块</text>
+<rect class="b4" x="40" y="72" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="91" text-anchor="middle" dominant-baseline="middle">直接映射</text>
+<text class="ta" x="250" y="96">0 和 8 落在同一行，反复冲突，命中 1 次</text>
+<rect class="b3" x="40" y="118" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="137" text-anchor="middle" dominant-baseline="middle">二路组相联</text>
+<text class="ta" x="250" y="142">0 和 8 可以共存，命中 3 次</text>
+<rect class="b2" x="40" y="164" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="183" text-anchor="middle" dominant-baseline="middle">全相联</text>
+<text class="ta" x="250" y="188">只要没满就不冲突，命中 3 次</text>
+<text class="ta" x="380" y="226" text-anchor="middle">差别只在 0 和 8 这一对，而它们恰好是程序里最常见的步长</text>
+<rect class="bg" x="40" y="240" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="258" text-anchor="middle" dominant-baseline="middle">组相联买的是「冲突失效」这一类，不是「更高级」</text>
+<text class="ts" x="380" y="278" text-anchor="middle" dominant-baseline="middle">容量失效和强制失效，再高的相联度也救不了</text>
+</svg>
+<figcaption>图 3：相联度只对第三类失效有效，另外两类要靠别的手段</figcaption>
+</figure>
+
+三类失效与各自的解法，对应关系是固定的：
+
+| 失效类型 | 原因 | 有效手段 | 无效手段 |
+| --- | --- | --- | --- |
+| 强制失效 | 第一次访问 | 加大块、预取 | 提高相联度 |
+| 容量失效 | 工作集超过容量 | 加大容量、分块算法 | 提高相联度 |
+| 冲突失效 | 组满了但别处还空着 | **提高相联度**、改数据布局 | 加大块 |
+
+相联度也不是越高越好：每提高一倍，比较器数量翻倍、命中延迟上升。实际设计里 L1 常用 4 到 8 路（延迟优先），L2、L3 用 8 到 16 路（命中率优先）——**这个梯度本身就说明相联度是在拿延迟换命中率**。
+''')
 )
 
 write(
@@ -379,16 +499,68 @@ write(
    '不等于。TLB 缺失只是页表项不在快表，查内存页表即可；缺页是页面不在物理内存。'),
   ('缺页处理最后为什么要重新执行指令？',
    '因为触发缺页的访存尚未完成，重新执行才能正确读写数据。')],
- example=('有效访存时间', '''```text
-TLB 命中率 98%，TLB 查询 1 ns，内存访问 100 ns，
-页表访问也算一次内存访问（100 ns）
+ example=('有效访存时间', '''
+一个典型配置：TLB 命中率 98%、TLB 查询 1 ns、两级页表各 100 ns、访存 100 ns、缺页率万分之一、缺页处理 5 ms。
 
-EMAT ≈ 0.98×(1+100) + 0.02×(1+100+100)
-     ≈ 99.02 + 4.02 ≈ 103 ns
-```'''),
- advanced=('多级页表与大页', '''32 位地址、4 KB 页时单级页表有 2^20 项，占用 4 MB；64 位地址必须用多级页表按需分配。
+三条路径各自的耗时：
 
-大页（2 MB / 1 GB）减少页表层级与 TLB 压力，适合数据库与虚拟化场景，代价是内部碎片。组成原理考试通常考单级/二级页表计算，但要理解「多级是为了省空间」这一动机。''')
+```text
+TLB 命中        : 1 + 100                 = 101 ns     概率 98%
+TLB 未命中、页在内存: 1 + 100×2 + 100      = 301 ns     概率 1.99%
+缺页            : 约 5 ms = 5,000,000 ns             概率 0.01%
+```
+
+有效访存时间：
+
+```text
+0.98   × 101       =  98.98 ns
+0.0199 × 301       =   5.99 ns
+0.0001 × 5,000,000 = 500.00 ns
+                     ─────────
+                      604.97 ns
+```
+
+**万分之一的缺页率，贡献了 83% 的时间。**
+
+这个数字把优先级摆得很清楚：TLB 命中率从 98% 提到 99.5%，只能省下约 4.5 ns；而把缺页率从万分之一降到十万分之一，能省 450 ns。
+
+所以虚拟存储的调优顺序是：**先保证工作集装得下物理内存**（别缺页），再谈 TLB 和页表。顺序反了的话，TLB 优化得再好，一次缺页就把收益全吃掉。
+'''),
+ advanced=('一次访存最坏要走几步', '''
+上面那三条路径画出来，量级差异更直观：
+
+<figure class="fig">
+<svg viewBox="0 0 760 268" class="dg" role="img" aria-label="图 3：一次访存从 TLB 命中到缺页读盘的四级路径与量级">
+<text class="th" x="380" y="28" text-anchor="middle">一次访存，最坏要走四步</text>
+<rect class="b2" x="20" y="66" width="165" height="52" rx="8"/>
+<text class="ts" x="102" y="84" text-anchor="middle" dominant-baseline="middle">① 查 TLB</text>
+<text class="ts" x="102" y="104" text-anchor="middle" dominant-baseline="middle">命中约 1 ns</text>
+<line class="l" x1="185" y1="92" x2="203" y2="92" marker-end="url(#arr)"/>
+<rect class="b3" x="205" y="66" width="165" height="52" rx="8"/>
+<text class="ts" x="287" y="84" text-anchor="middle" dominant-baseline="middle">② 查页表</text>
+<text class="ts" x="287" y="104" text-anchor="middle" dominant-baseline="middle">多级，约 200 ns</text>
+<line class="l" x1="370" y1="92" x2="388" y2="92" marker-end="url(#arr)"/>
+<rect class="b4" x="390" y="66" width="165" height="52" rx="8"/>
+<text class="ts" x="472" y="84" text-anchor="middle" dominant-baseline="middle">③ 缺页中断</text>
+<text class="ts" x="472" y="104" text-anchor="middle" dominant-baseline="middle">进内核，约 5 微秒</text>
+<line class="l" x1="555" y1="92" x2="573" y2="92" marker-end="url(#arr)"/>
+<rect class="b4" x="575" y="66" width="165" height="52" rx="8"/>
+<text class="ts" x="657" y="84" text-anchor="middle" dominant-baseline="middle">④ 读磁盘</text>
+<text class="ts" x="657" y="104" text-anchor="middle" dominant-baseline="middle">约 5 毫秒</text>
+<text class="ta" x="380" y="146" text-anchor="middle">四步之间差了六个数量级：1 ns 到 5 ms</text>
+<rect class="bg" x="40" y="162" width="680" height="98" rx="9"/>
+<text class="th" x="380" y="182" text-anchor="middle">所以优化顺序是固定的</text>
+<text class="ts" x="380" y="206" text-anchor="middle">先保证不缺页：控制工作集，别让它超过物理内存</text>
+<text class="ts" x="380" y="228" text-anchor="middle">再保证 TLB 命中：用大页、减少活跃页数</text>
+<text class="ts" x="380" y="250" text-anchor="middle">最后才看页表层级，它只在 TLB 未命中时才生效</text>
+</svg>
+<figcaption>图 3：顺序反了的话，前两项优化会被一次缺页全部吃掉</figcaption>
+</figure>
+
+**大页（huge page）是 TLB 这一层性价比最高的手段。** 4 KB 页时，1 GB 的工作集需要 26 万个页表项，TLB 根本装不下；换成 2 MB 的大页，只要 512 个表项，TLB 命中率能从百分之几十升到接近 100%。
+
+代价有两个：内部碎片变大（一个 2 MB 页里只用 4 KB 也要占满），以及换页粒度变粗（换出一个大页要写 2 MB）。所以它适合**工作集大且连续**的场景——数据库缓冲池、大数组计算；不适合小对象零散分配的场景。
+''')
 )
 
 print('coa memory done')

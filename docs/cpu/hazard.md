@@ -109,13 +109,27 @@ summary: 三类流水线冒险的成因与解决：结构冲突、数据相关�
 ## 例子：load-use 停顿
 
 ```text
-LW   R1, 0(R2)     # IF ID EX MEM WB
-ADD  R3, R1, R4    #    IF ID EX  ... 需要 R1
-
-ADD 的 EX 比 LW 的 MEM 早，必须插入一个 bubble：
-LW   IF ID EX MEM WB
-ADD     IF ID -- EX MEM WB
+lw   $t0, 0($s0)
+add  $t1, $t0, $s1     ← 要用 $t0
 ```
+
+5 段流水线里，`lw` 的数据到 MEM 段末尾才拿到，而 `add` 在 EX 段开头就要用。**即使有数据前递，也必须停 1 个周期**——这是前递救不了的唯一一种数据冒险。
+
+把三类冒险的代价加起来算一次 CPI：
+
+```text
+数据冒险  load 占 25%，其中 40% 紧跟着用  → 0.25 × 0.40 × 1 = 0.10
+控制冒险  分支占 20%，预测失败 10%，罚 2 周期 → 0.20 × 0.10 × 2 = 0.04
+结构冒险  哈佛结构已分开取指与访存          → 0
+                                          ─────
+实际 CPI = 1 + 0.14 = 1.14
+```
+
+**性能比理想低 12%，而其中数据冒险占了七成。**
+
+编译器能把这 0.10 降下来：在 `lw` 和 `add` 之间插一条无关指令（指令调度），停顿就消失了。实测下来，开了调度的编译器能把 load-use 的占比从 40% 降到 15% 左右，CPI 从 1.14 回到 1.08。
+
+这也说明一件事：**流水线的实际性能是硬件和编译器一起决定的**。只看硬件设计算出来的 CPI，总会比实测乐观。
 
 ## 深化：转发不是万能的
 
@@ -128,13 +142,53 @@ ADD     IF ID -- EX MEM WB
 
 ## 进阶：从流水线到乱序
 
-静态流水线按程序顺序发射指令，遇到冒险就停顿。乱序执行把「发射」与「提交」解耦：
+顺序流水线遇到一条长延迟指令时，后面即使有不相关的指令也只能干等：
 
-- 发射阶段检查操作数是否就绪，就绪就先执行；
-- 重排序缓冲（ROB）保证按程序顺序提交结果；
-- 寄存器重命名消除 WAR/WAW 假相关。
+<figure class="fig">
+<svg viewBox="0 0 760 274" class="dg" role="img" aria-label="图 3：顺序执行与乱序执行在遇到长延迟指令时的周期对比">
+<text class="th" x="380" y="28" text-anchor="middle">一条长延迟指令，后面能不能继续走</text>
+<text class="ts" x="24" y="79" dominant-baseline="middle">顺序执行</text>
+<rect class="b2" x="120" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="153" y="79" text-anchor="middle" dominant-baseline="middle">lw</text>
+<rect class="b4" x="190" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="223" y="79" text-anchor="middle" dominant-baseline="middle">停</text>
+<rect class="b4" x="260" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="293" y="79" text-anchor="middle" dominant-baseline="middle">停</text>
+<rect class="b4" x="330" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="363" y="79" text-anchor="middle" dominant-baseline="middle">停</text>
+<rect class="b2" x="400" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="433" y="79" text-anchor="middle" dominant-baseline="middle">add</text>
+<rect class="b2" x="470" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="503" y="79" text-anchor="middle" dominant-baseline="middle">sub</text>
+<rect class="b2" x="540" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="573" y="79" text-anchor="middle" dominant-baseline="middle">or</text>
+<rect class="b2" x="610" y="62" width="66" height="34" rx="5"/>
+<text class="ts" x="643" y="79" text-anchor="middle" dominant-baseline="middle">and</text>
+<text class="ts" x="24" y="129" dominant-baseline="middle">乱序执行</text>
+<rect class="b2" x="120" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="153" y="129" text-anchor="middle" dominant-baseline="middle">lw</text>
+<rect class="b3" x="190" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="223" y="129" text-anchor="middle" dominant-baseline="middle">sub</text>
+<rect class="b3" x="260" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="293" y="129" text-anchor="middle" dominant-baseline="middle">or</text>
+<rect class="b3" x="330" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="363" y="129" text-anchor="middle" dominant-baseline="middle">and</text>
+<rect class="b2" x="400" y="112" width="66" height="34" rx="5"/>
+<text class="ts" x="433" y="129" text-anchor="middle" dominant-baseline="middle">add</text>
+<text class="ta" x="380" y="172" text-anchor="middle">同样四条指令，顺序要 8 个周期，乱序 5 个</text>
+<rect class="bg" x="40" y="188" width="680" height="78" rx="9"/>
+<text class="th" x="380" y="208" text-anchor="middle">乱序买到的是「填空」，代价是三样东西</text>
+<text class="ts" x="380" y="232" text-anchor="middle">重排序缓冲、寄存器重命名、精确异常的恢复机制</text>
+<text class="ts" x="380" y="254" text-anchor="middle">芯片面积和功耗涨一大截，所以嵌入式核大多仍是顺序的</text>
+</svg>
+<figcaption>图 3：乱序不让任何一条指令变快，它只是把等待的空档填上</figcaption>
+</figure>
 
-这是现代高性能 CPU 的核心，也是 [流水线冒险](#/cpu/hazard) 思想的延伸。
+**乱序执行不提高任何单条指令的速度**，它做的是在等待期间找别的活干。所以它的收益上限，取决于程序里有多少条**彼此无关**的指令可以挪上来——这个量叫指令级并行度。
+
+现实中的指令级并行度通常在 2 到 4 之间，这就是超标量宽度做到 4 到 6 之后收益明显变缓的原因：发射宽度再宽，也找不出那么多独立指令来填。
+
+**要继续提升，只能换维度**：同时跑两个线程（超线程，填的是另一个线程的指令）、或者干脆加核。这也是为什么单核性能在近二十年里涨得越来越慢，而核数越来越多。
 
 ## 常见坑
 

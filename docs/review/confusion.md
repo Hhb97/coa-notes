@@ -105,13 +105,24 @@ TLB 同理——它是**虚存那条链路上的 Cache**，缓存的是地址映
 
 ## 例子：快速判断练习
 
-```text
-题目：程序从磁盘读 1 MB 数据到内存，用哪种方式？
-答：DMA 负责搬运，传输完成后中断通知 CPU。
+看到描述就说出是哪个概念，每题五秒：
 
-题目：有符号 127+1 结果异常，看哪个标志？
-答：OF（同时 CF 可能为 0）。
-```
+| 题目 | 答案 | 判断依据 |
+| --- | --- | --- |
+| 程序从磁盘读 1 MB 到内存，用什么方式 | DMA 搬运，完成后中断通知 | 数据量大、事件少 |
+| 有符号 127 + 1 结果异常，看哪个标志 | OF，而 CF 此时为 0 | 有符号看 OF |
+| 无符号 255 + 1 结果变 0，看哪个标志 | CF，而 OF 为 0 | 无符号看 CF |
+| 缓存的是「地址映射」还是「数据」 | 地址映射是 TLB，数据是 Cache | 看缓存的内容 |
+| 由硬件自动管理，程序员看不见 | Cache | 虚存要 OS 参与 |
+| 一条指令执行一半能不能被中断 | 不能，中断在指令边界检查 | 原子性的来源 |
+| 加大 Cache 能不能减少强制失效 | 不能，只有预取和加大块能 | 第一次访问躲不掉 |
+| 提高相联度能不能减少容量失效 | 不能，只对冲突失效有效 | 三类失效各有解法 |
+
+**做错的那几题要记下来，但记的不是答案，是「判断依据」那一列。** 答案会随题目变形，依据不会。
+
+比如第 2、3 题，下次题目可能换成「8 位有符号 -128 - 1」，但依据还是同一条：**先问这些位被当成有符号还是无符号看，再决定看哪个标志**。
+
+第 7、8 题是同一类：**失效类型和解法是一一对应的**，背下这张对应关系，所有「某某手段能不能解决某某问题」的题都能秒答。
 
 ## 深化：别只记定义
 
@@ -123,14 +134,46 @@ TLB 同理——它是**虚存那条链路上的 Cache**，缓存的是地址映
 
 ## 进阶：建立概念地图
 
-把易混点放进一张「层次图」：
+把全书的易混点挂到一张四层的图上，复习时从任意一点出发都能走通：
 
-- 运算层：编码 → 溢出 → 移位；
-- 存储层：层次 → 映射 → 转换；
-- 执行层：指令 → 周期 → 流水线；
-- 系统层：总线 → 中断 → DMA。
+<figure class="fig">
+<svg viewBox="0 0 760 272" class="dg" role="img" aria-label="图 3：四层概念地图以及层间的对应关系">
+<text class="th" x="380" y="28" text-anchor="middle">四层概念地图，层内对比、层间串联</text>
+<rect class="b1" x="40" y="56" width="680" height="44" rx="9"/>
+<text class="ts" x="380" y="72" text-anchor="middle" dominant-baseline="middle">运算层</text>
+<text class="ts" x="380" y="90" text-anchor="middle" dominant-baseline="middle">补码与原码、CF 与 OF、定点与浮点</text>
+<rect class="b2" x="40" y="106" width="680" height="44" rx="9"/>
+<text class="ts" x="380" y="122" text-anchor="middle" dominant-baseline="middle">存储层</text>
+<text class="ts" x="380" y="140" text-anchor="middle" dominant-baseline="middle">Cache 与虚存、TLB 与 Cache、三类失效</text>
+<rect class="b3" x="40" y="156" width="680" height="44" rx="9"/>
+<text class="ts" x="380" y="172" text-anchor="middle" dominant-baseline="middle">执行层</text>
+<text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">单周期与流水、三类冒险、CPI 与 MIPS</text>
+<rect class="b5" x="40" y="206" width="680" height="44" rx="9"/>
+<text class="ts" x="380" y="222" text-anchor="middle" dominant-baseline="middle">系统层</text>
+<text class="ts" x="380" y="240" text-anchor="middle" dominant-baseline="middle">查询与中断与 DMA、仲裁策略、接口握手</text>
+</svg>
+<figcaption>图 3：每一层内部是「对比关系」，层与层之间是「支撑关系」</figcaption>
+</figure>
 
-复习时从任一点出发，能说出它与上下层的关系，说明真正理解了。
+地图的用法是**从任意一点出发，向上和向下各走一步**：
+
+```text
+从「Cache 三类失效」出发
+  向下：失效要去主存取，而主存的行缓冲命中率又决定了取多快
+  向上：失效会让流水线停顿，表现为 CPI 上升
+  横向：三类失效各对应一种解法，不能混用
+```
+
+```text
+从「CF 与 OF」出发
+  向下：它们在 ALU 里是两个独立的进位判断电路
+  向上：条件跳转指令读的就是它们，所以指令顺序会影响判断
+  横向：无符号看 CF，有符号看 OF，同一次加法两个都有值
+```
+
+**三个方向都能说出一句话，这个概念就算真掌握了。** 只能横向对比（「CF 和 OF 的区别是……」）说明还停在背诵阶段——考试里一旦把概念放进具体情境，就答不上来。
+
+复习时间紧的话，优先走**纵向**：从一条指令的执行过程串下来，能把四层全部带过一遍，比按章节复习效率高得多。
 
 ## 常见坑
 

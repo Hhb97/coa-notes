@@ -20,7 +20,7 @@ summary: 取指—译码—执行—访存—写回的完整指令周期，以�
 一个指令周期包含：取指周期 → 间址周期（若需）→ 执行周期 → 中断周期（若有）。
 
 <figure class="fig">
-<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：单周期、多周期与流水线三种实现对时钟的利用方式">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 1：单周期、多周期与流水线三种实现对时钟的利用方式">
 <text class="th" x="380" y="34" text-anchor="middle">同样五个阶段，三种实现的时钟利用完全不同</text>
 <text class="ts" x="40" y="75" dominant-baseline="middle">单周期</text>
 <rect class="b4" x="150" y="58" width="560" height="34" rx="7"/>
@@ -42,7 +42,7 @@ summary: 取指—译码—执行—访存—写回的完整指令周期，以�
 <rect class="bg" x="40" y="212" width="680" height="30" rx="9"/>
 <text class="ts" x="380" y="227" text-anchor="middle" dominant-baseline="middle">流水线不缩短单条指令的时间，只提高吞吐</text>
 </svg>
-<figcaption>图 2：单周期浪费在等最慢的那条指令，流水线把空闲填满</figcaption>
+<figcaption>图 1：单周期浪费在等最慢的那条指令，流水线把空闲填满</figcaption>
 </figure>
 
 **同样是这五个阶段，三种实现对时钟的利用完全不同**：
@@ -54,7 +54,7 @@ summary: 取指—译码—执行—访存—写回的完整指令周期，以�
 要特别注意：**流水线并不缩短单条指令的执行时间**（它走完五个阶段的时间没变，甚至因为加了流水线寄存器而略有增加），它提高的是**吞吐**。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：经典五级指令执行通路">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：经典五级指令执行通路">
 <text class="ts" x="380" y="24" text-anchor="middle">指令周期由多个阶段串联</text>
 <rect class="b1" x="25" y="66" width="125" height="44" rx="9"/>
 <rect class="b2" x="175" y="66" width="125" height="44" rx="9"/>
@@ -78,7 +78,7 @@ summary: 取指—译码—执行—访存—写回的完整指令周期，以�
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">时钟周期由最慢阶段决定（流水线中）</text>
 </svg>
-<figcaption>图 1：经典五级指令执行通路</figcaption>
+<figcaption>图 2：经典五级指令执行通路</figcaption>
 </figure>
 
 ## 二、五阶段通路
@@ -106,13 +106,23 @@ summary: 取指—译码—执行—访存—写回的完整指令周期，以�
 
 ## 例子：单周期时间估算
 
-```text
-各指令延迟：
-R 型 200 ps，Load 350 ps，Store 300 ps，Branch 250 ps
+各段延迟：取指 200 ps、译码 100 ps、执行 200 ps、访存 200 ps、写回 100 ps，总共 800 ps。
 
-单周期处理器的时钟周期 ≥ 350 ps（最慢指令）
-若改成多周期，每阶段约 100 ps，时钟可提升到 10 GHz 级别
-```
+| 实现方式 | 时钟周期 | CPI | 一条指令耗时 |
+| --- | --- | --- | --- |
+| 单周期 | 800 ps（按最长指令定） | 1 | 800 ps |
+| 多周期 | 200 ps（按最长一段定） | 平均 4.2 | 840 ps |
+| 五段流水 | 200 ps + 锁存 50 ps = 250 ps | 1（理想） | **250 ps** |
+
+三行各有各的问题：
+
+**单周期最亏在「按最长指令定周期」。** `add` 只需要取指、译码、执行、写回共 600 ps，但也要等满 800 ps——因为时钟周期必须照顾到最慢的 `lw`。指令种类差异越大，浪费越多。
+
+**多周期看起来更差（840 > 800）**，但它赢在两点：不同指令可以用不同周期数（`add` 走 4 个周期 800 ps，`lw` 走 5 个 1000 ps），以及硬件可以复用（一个加法器既算地址又算运算）。它真正的价值是**省面积**，不是省时间。
+
+**流水线把一条指令的平均耗时压到 250 ps**，是单周期的 3.2 倍快。代价是锁存开销（每周期多 50 ps）和冒险处理。
+
+注意最后一列：**流水线下单条指令的总延迟仍是 5 × 250 = 1250 ps，比单周期还长**。快的是吞吐，不是延迟——这一点前面讲流水线时算过，这里从另一个角度又出现了一次。
 
 ## 深化：PC 何时更新
 
@@ -125,14 +135,40 @@ R 型 200 ps，Load 350 ps，Store 300 ps，Branch 250 ps
 
 ## 进阶：指令周期与中断
 
-中断响应发生在一条指令执行完成、下一条指令开始之前。CPU 在该点：
+中断不是随时响应的，它只在指令边界被检查：
 
-1. 关中断并保存断点（PC）；
-2. 识别中断源并取得中断向量；
-3. 转入中断服务程序；
-4. 结束后恢复现场并返回。
+<figure class="fig">
+<svg viewBox="0 0 760 258" class="dg" role="img" aria-label="图 3：中断只在一条指令执行完毕的边界上被响应">
+<text class="th" x="380" y="28" text-anchor="middle">中断只在指令边界被响应</text>
+<rect class="b1" x="60" y="66" width="140" height="40" rx="8"/>
+<text class="ts" x="130" y="86" text-anchor="middle" dominant-baseline="middle">取指</text>
+<line class="l" x1="200" y1="86" x2="218" y2="86" marker-end="url(#arr)"/>
+<rect class="b2" x="220" y="66" width="140" height="40" rx="8"/>
+<text class="ts" x="290" y="86" text-anchor="middle" dominant-baseline="middle">译码</text>
+<line class="l" x1="360" y1="86" x2="378" y2="86" marker-end="url(#arr)"/>
+<rect class="b3" x="380" y="66" width="140" height="40" rx="8"/>
+<text class="ts" x="450" y="86" text-anchor="middle" dominant-baseline="middle">执行</text>
+<line class="l" x1="520" y1="86" x2="538" y2="86" marker-end="url(#arr)"/>
+<rect class="b5" x="540" y="66" width="140" height="40" rx="8"/>
+<text class="ts" x="610" y="86" text-anchor="middle" dominant-baseline="middle">写回</text>
+<line class="la" x1="680" y1="106" x2="680" y2="132" marker-end="url(#arr-a)"/>
+<rect class="b4" x="575" y="136" width="150" height="34" rx="8"/>
+<text class="ts" x="650" y="153" text-anchor="middle" dominant-baseline="middle">此处才查中断</text>
+<text class="ta" x="380" y="190" text-anchor="middle">所以一条指令执行到一半不会被打断，这是原子性的硬件基础</text>
+<rect class="bg" x="40" y="204" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="222" text-anchor="middle" dominant-baseline="middle">代价是中断延迟的下界，等于最长的那条指令的执行时间</text>
+<text class="ts" x="380" y="242" text-anchor="middle" dominant-baseline="middle">所以实时系统偏好指令都很短、执行时间可预测的架构</text>
+</svg>
+<figcaption>图 3：指令边界既是原子性的来源，也是中断延迟的下界</figcaption>
+</figure>
 
-所以中断不会在五级流水线的某个中间阶段随意插入，而是在指令边界生效。
+这条规则带来两个具体结果：
+
+**一、单条指令天然是原子的。** 不需要任何额外机制，硬件就保证了「要么整条做完，要么没开始」。多核下的原子性是另一回事（要靠锁总线或缓存一致性协议），但单核上这一条是免费的。
+
+**二、超长指令会拖高中断延迟。** x86 的串操作指令（比如一次拷贝几千字节）如果不可打断，中断就要等几千个周期。所以这类指令被设计成**可重启**：中断时记下已完成的部分，返回后从断点继续——代价是指令语义变复杂，而这正是上一节说的「译码复杂度」的一部分来源。
+
+流水线让这件事更微妙：**同一时刻有五条指令在不同阶段**，响应中断要让其中几条完成、几条作废，而且要保证作废的那几条没有产生任何可见副作用。这就是「精确异常」，也是乱序执行里重排序缓冲存在的主要理由之一。
 
 ## 常见坑
 

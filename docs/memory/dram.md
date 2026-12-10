@@ -22,7 +22,7 @@ summary: SRAM 与 DRAM 的差异、DRAM 刷新与行列地址复用、主存组�
 | 用途 | Cache | 主存 |
 
 <figure class="fig">
-<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：DRAM 行列地址复用，行缓冲命中时访问快得多">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 1：DRAM 行列地址复用，行缓冲命中时访问快得多">
 <text class="th" x="380" y="34" text-anchor="middle">DRAM 的行缓冲：同一行的后续访问快得多</text>
 <rect class="b1" x="40" y="70" width="140" height="46" rx="9"/>
 <text class="tb" x="110" y="86" text-anchor="middle" dominant-baseline="middle">地址</text>
@@ -46,7 +46,7 @@ summary: SRAM 与 DRAM 的差异、DRAM 刷新与行列地址复用、主存组�
 <text class="ts" x="380" y="194" text-anchor="middle" dominant-baseline="middle">所以顺序访问比随机访问快——顺序大概率落在同一行</text>
 <text class="ts" x="380" y="214" text-anchor="middle" dominant-baseline="middle">另外 DRAM 要定期刷新（电容会漏电），刷新期间不能访问</text>
 </svg>
-<figcaption>图 2：行激活是大头，列选择很便宜——这是访存局部性的硬件根源</figcaption>
+<figcaption>图 1：行激活是大头，列选择很便宜——这是访存局部性的硬件根源</figcaption>
 </figure>
 
 DRAM 的地址是**行列复用**的：先用 RAS 激活一整行读进行缓冲（慢，几十 ns），再用 CAS 从行缓冲里取某一列（快得多）。
@@ -54,7 +54,7 @@ DRAM 的地址是**行列复用**的：先用 RAS 激活一整行读进行缓冲
 这解释了一个常被当成"玄学"的现象：**顺序访问比随机访问快很多**。顺序访问大概率落在同一行，只需要一次行激活；随机访问几乎每次都要换行，每次都付那笔昂贵的激活开销。数组按行遍历比按列遍历快，根源就在这里。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：DRAM 访问流程，行缓冲命中是关键优化点">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：DRAM 访问流程，行缓冲命中是关键优化点">
 <text class="ts" x="380" y="24" text-anchor="middle">DRAM 密度高，但需要刷新与行列复用</text>
 <rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>
 <rect class="b2" x="180" y="66" width="130" height="44" rx="9"/>
@@ -78,7 +78,7 @@ DRAM 的地址是**行列复用**的：先用 RAS 激活一整行读进行缓冲
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">SRAM 做 Cache · DRAM 做主存 · 带宽看位宽×频率</text>
 </svg>
-<figcaption>图 1：DRAM 访问流程，行缓冲命中是关键优化点</figcaption>
+<figcaption>图 2：DRAM 访问流程，行缓冲命中是关键优化点</figcaption>
 </figure>
 
 ## 二、DRAM 刷新
@@ -112,14 +112,24 @@ DDR 在时钟上升沿和下降沿都传数据，等效翻倍。64 位 DDR4-3200
 
 ## 例子：带宽计算
 
-```text
-总线宽度 64 bit = 8 B
-DDR4-3200 有效 3200 MT/s
-单通道带宽 = 8 × 3200 = 25600 MB/s = 25.6 GB/s
-四通道 ≈ 102.4 GB/s
+DDR4-3200、64 位位宽、双通道，峰值带宽：
 
-如果程序随机访问且行命中率低，实际吞吐可能远低于理论值。
+```text
+3200 MT/s × 64 bit × 2 通道 ÷ 8 = 51.2 GB/s
 ```
+
+两个容易错的地方：**3200 是 MT/s 不是 MHz**（DDR 一个时钟传两次，实际时钟 1600 MHz）；**位宽给的是 bit，带宽要 Byte，所以除以 8**。
+
+但实测跑不到峰值：
+
+| 访问模式 | 实测带宽 | 占峰值 | 为什么 |
+| --- | --- | --- | --- |
+| 顺序读 | 约 42 GB/s | 82% | 行缓冲命中率高，多数访问只付 tCAS |
+| 跨行随机读 | 约 8 GB/s | 16% | 每次换行要付 tRP + tRCD + tCAS |
+
+**差了五倍多，而内存条和频率完全一样。** 这和上一页「局部性决定一切」是同一件事，只是发生在 DRAM 内部：行缓冲就是 DRAM 这一层的「Cache」。
+
+所以内存带宽这个指标单独看意义不大，要配上访问模式才有意义。跑分软件给的数字通常是顺序读，而真实程序落在哪一档，取决于它的数据布局。
 
 ## 深化：带宽不等于实际吞吐
 
@@ -130,16 +140,38 @@ DDR4-3200 有效 3200 MT/s
 > [!TIP] 单位别写错
 > DDR4-3200 的 3200 是 MT/s，不是 MHz；计算时注意 64 位 = 8 字节。
 
-## 进阶：DRAM 的时序参数
+## 进阶：时序分解与行缓冲
 
-常见时序如 `CL=16, tRCD=16, tRP=16, tRAS=36`：
+一次 DRAM 读要走哪几段，决定了上面那五倍差距从哪来：
 
-- CL：列地址到数据输出的延迟；
-- tRCD：行激活到列访问；
-- tRP：预充电时间；
-- tRAS：行激活最短保持时间。
+<figure class="fig">
+<svg viewBox="0 0 760 286" class="dg" role="img" aria-label="图 3：一次 DRAM 访问的三段时序与行命中的差别">
+<text class="th" x="380" y="28" text-anchor="middle">一次 DRAM 读，时间花在三段上</text>
+<text class="ts" x="24" y="76" dominant-baseline="middle">行激活 tRCD</text>
+<rect class="b1" x="150" y="62" width="140" height="28" rx="5"/>
+<text class="ts" x="220" y="76" text-anchor="middle" dominant-baseline="middle">14 ns</text>
+<text class="ts" x="24" y="112" dominant-baseline="middle">列选通 tCAS</text>
+<rect class="b2" x="150" y="98" width="140" height="28" rx="5"/>
+<text class="ts" x="220" y="112" text-anchor="middle" dominant-baseline="middle">14 ns</text>
+<text class="ts" x="24" y="148" dominant-baseline="middle">数据突发</text>
+<rect class="b3" x="150" y="134" width="40" height="28" rx="5"/>
+<text class="ts" x="198" y="148" dominant-baseline="middle">4 ns</text>
+<text class="ts" x="24" y="184" dominant-baseline="middle">预充电 tRP</text>
+<rect class="b4" x="150" y="170" width="140" height="28" rx="5"/>
+<text class="ts" x="220" y="184" text-anchor="middle" dominant-baseline="middle">14 ns</text>
+<text class="ts" x="380" y="216" text-anchor="middle">行命中只付 tCAS 约 14 ns；行未命中要 tRP 加 tRCD 加 tCAS，约 42 ns</text>
+<text class="ta" x="380" y="242" text-anchor="middle">所以连续访问同一行，比跨行访问快三倍</text>
+<rect class="bg" x="40" y="252" width="680" height="28" rx="9"/>
+<text class="ts" x="380" y="266" text-anchor="middle" dominant-baseline="middle">这就是行缓冲命中率，也是内存控制器要做访问重排的原因</text>
+</svg>
+<figcaption>图 3：三段里只有「数据突发」那 4 ns 是真正在传数据</figcaption>
+</figure>
 
-这些参数决定随机访问延迟。高频但时序宽松的颗粒，实际延迟未必更低。
+**一次访问里真正传数据的只有 4 ns，其余 42 ns 都是开销。** 这解释了两件事：
+
+**一、为什么内存控制器要做访问重排。** 收到一批请求后，它会把落在同一行的请求凑到一起连续发出，省掉中间的 tRP 和 tRCD。代价是乱序，所以需要额外的逻辑保证正确性。
+
+**二、为什么刷新会偷走带宽。** DRAM 靠电容存储，必须周期性刷新（典型 64 ms 内刷完所有行）。刷新期间那个 bank 不能访问，大约占掉 2% 到 5% 的时间——容量越大、刷新开销占比越高，这也是大容量内存条时序往往更松的原因之一。
 
 ## 常见坑
 

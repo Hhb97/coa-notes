@@ -22,7 +22,7 @@ summary: 计算机组成原理学习路线：从数据表示到存储、指令�
 所有章节都围绕这三条线展开。
 
 <figure class="fig">
-<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 2：四个学习阶段及其依赖关系">
+<svg viewBox="0 0 760 230" class="dg" role="img" aria-label="图 1：四个学习阶段及其依赖关系">
 <text class="th" x="380" y="34" text-anchor="middle">四个阶段，后面的都依赖前面</text>
 <rect class="b1" x="30" y="70" width="160" height="50" rx="9"/>
 <text class="tb" x="110" y="86" text-anchor="middle" dominant-baseline="middle">① 数据表示</text>
@@ -44,13 +44,13 @@ summary: 计算机组成原理学习路线：从数据表示到存储、指令�
 <text class="ts" x="380" y="186" text-anchor="middle" dominant-baseline="middle">① 和 ② 是地基：不会算补码就看不懂 ALU，不懂 Cache 就看不懂流水线停顿</text>
 <text class="ts" x="380" y="206" text-anchor="middle" dominant-baseline="middle">④ 相对独立，可以最后补</text>
 </svg>
-<figcaption>图 2：顺序不是随便排的，前两阶段是后两阶段的前提</figcaption>
+<figcaption>图 1：顺序不是随便排的，前两阶段是后两阶段的前提</figcaption>
 </figure>
 
 **顺序不是随便排的。** 不会算补码就看不懂 ALU 在干什么；不懂 Cache 的命中与缺失，就理解不了流水线为什么会停顿。跳过前面直接啃 CPU，多半会卡在「这个数到底是怎么存的」上。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：四阶段学习路线">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：四阶段学习路线">
 <text class="ts" x="380" y="24" text-anchor="middle">先搭骨架，再填细节</text>
 <rect class="b1" x="25" y="62" width="130" height="44" rx="9"/>
 <rect class="b2" x="185" y="62" width="130" height="44" rx="9"/>
@@ -74,7 +74,7 @@ summary: 计算机组成原理学习路线：从数据表示到存储、指令�
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">核心公式 · 对比表 · 流程图，是复习三件套</text>
 </svg>
-<figcaption>图 1：四阶段学习路线</figcaption>
+<figcaption>图 2：四阶段学习路线</figcaption>
 </figure>
 
 ## 二、四阶段路线
@@ -95,15 +95,28 @@ summary: 计算机组成原理学习路线：从数据表示到存储、指令�
 
 ## 例子：一章一张图
 
-学 Cache 时先画：
+整本书可以压成六个问题，每一章回答其中一个：
+
+| 章 | 它回答什么 | 一句话答案 |
+| --- | --- | --- |
+| 数据表示 | 0 和 1 怎么表示数 | 补码让加减统一，浮点用精度换范围 |
+| 存储系统 | 数据放哪、取多快 | 分层 + 局部性，上层小而快、下层大而慢 |
+| 指令系统 | CPU 认什么命令 | 指令集是契约，寻址方式决定访存次数 |
+| CPU | 一条指令怎么被执行 | 数据通路搬数据，控制器发信号 |
+| 流水线 | 怎么提高吞吐 | 重叠执行，冒险是代价 |
+| 总线与 I/O | 外设怎么接进来 | 仲裁定秩序，中断与 DMA 定分工 |
+
+**六章之间不是并列的，是有依赖的。** 顺序建议：
 
 ```text
-CPU 给地址 → 查 Cache（命中？）
-   ├─ 命中 → 直接取数据
-   └─ 缺失 → 访主存 → 调块 → 再取数据
+数据表示 → 指令系统 → CPU → 流水线
+                ↓
+            存储系统 → 总线与 I/O
 ```
 
-所有公式（命中率、平均访问时间、块大小影响）都从这张图推出来。
+先有数据表示才谈得上指令，先懂单周期 CPU 才谈得上流水线。存储系统可以在任何时候插进来，但它和流水线一起看效果最好——**因为流水线的停顿有一大半来自访存**。
+
+复习时反过来用这张表：合上书，对着「它回答什么」那一列自己说出答案，说不出来的那一章就是该重看的。
 
 ## 深化：高频考点要早知道
 
@@ -117,9 +130,33 @@ CPU 给地址 → 查 Cache（命中？）
 
 ## 进阶：与体系结构的分工
 
-组成原理关注「硬件怎么实现」，体系结构关注「程序员看到什么」。
+「组成原理」和「体系结构」常被混用，它们的分界线其实很清楚：
 
-例如 RISC-V 规定有 32 个通用寄存器，这是体系结构；用转发还是暂停解决数据冒险，是组成原理。复习时要能区分题目要求的是哪一层。
+<figure class="fig">
+<svg viewBox="0 0 760 266" class="dg" role="img" aria-label="图 3：以指令集为界划分体系结构、组成与实现三个层次">
+<text class="th" x="380" y="28" text-anchor="middle">指令集是分界线，上下两边关心的事不同</text>
+<rect class="b1" x="120" y="56" width="520" height="46" rx="9"/>
+<text class="ts" x="380" y="72" text-anchor="middle" dominant-baseline="middle">计算机体系结构</text>
+<text class="ts" x="380" y="90" text-anchor="middle" dominant-baseline="middle">指令集、寻址方式、数据类型，程序员看得见</text>
+<rect class="b4" x="120" y="108" width="520" height="32" rx="8"/>
+<text class="ts" x="380" y="124" text-anchor="middle" dominant-baseline="middle">指令集：这条线以上是契约，以下是实现</text>
+<rect class="b2" x="120" y="146" width="520" height="46" rx="9"/>
+<text class="ts" x="380" y="162" text-anchor="middle" dominant-baseline="middle">计算机组成</text>
+<text class="ts" x="380" y="180" text-anchor="middle" dominant-baseline="middle">数据通路、控制器、存储层次，怎么把契约兑现</text>
+<rect class="b3" x="120" y="198" width="520" height="40" rx="9"/>
+<text class="ts" x="380" y="218" text-anchor="middle" dominant-baseline="middle">具体实现：工艺、布局布线、时序收敛</text>
+<text class="ta" x="380" y="258" text-anchor="middle">同一个指令集可以有十种组成方式，这就是兼容性的来源</text>
+</svg>
+<figcaption>图 3：契约与实现分离，是整个计算机工业能分工的前提</figcaption>
+</figure>
+
+这条分界线的实际意义，在三个地方能看到：
+
+- **同一份二进制能在十年前和今天的 CPU 上都跑。** 因为契约没变，变的只是下面两层。
+- **服务器核和手机核可以用同一个指令集。** 一个做宽发射大缓存，一个做窄发射低功耗，性能差十倍，契约完全一样。
+- **这门课为什么叫「组成原理」。** 它讲的是中间那一层：给定一份契约，硬件怎么把它兑现，以及各种兑现方式的代价。
+
+所以做题时如果分不清一个概念属于哪一层，就问：**程序员写汇编时能不能感知到它？** 能，是体系结构；不能，是组成或实现。Cache 大小属于组成（程序员看不见，只能感知到快慢），寄存器个数属于体系结构（汇编里直接写出来）。
 
 ## 常见坑
 

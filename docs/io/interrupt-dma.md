@@ -20,7 +20,7 @@ summary: 中断响应流程与 DMA 传输机制，对比两者在 CPU 参与程�
 5. 保护现场 → 处理 → 恢复现场 → 开中断 → 返回。
 
 <figure class="fig">
-<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：中断方式每传一次都要 CPU 介入，DMA 只在首尾介入">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 1：中断方式每传一次都要 CPU 介入，DMA 只在首尾介入">
 <text class="th" x="380" y="34" text-anchor="middle">中断 vs DMA：CPU 要介入几次</text>
 <text class="ts" x="40" y="78" dominant-baseline="middle">中断方式</text>
 <rect class="b4" x="150" y="60" width="110" height="36" rx="7"/>
@@ -43,7 +43,7 @@ summary: 中断响应流程与 DMA 传输机制，对比两者在 CPU 参与程�
 <rect class="bg" x="40" y="210" width="680" height="32" rx="9"/>
 <text class="ts" x="380" y="226" text-anchor="middle" dominant-baseline="middle">所以中断适合少量数据，DMA 适合大块数据——差别在 CPU 开销，不在速度</text>
 </svg>
-<figcaption>图 2：DMA 省的是 CPU 时间，不是传输时间</figcaption>
+<figcaption>图 1：DMA 省的是 CPU 时间，不是传输时间</figcaption>
 </figure>
 
 **中断和 DMA 的根本差别是 CPU 要介入几次。** 中断方式下每传一次数据都要打断 CPU、保存现场、执行服务程序、恢复现场——传 1 KB 就是上千次这样的来回。
@@ -54,7 +54,7 @@ DMA 则只在**开头**（设置源地址、目的地址、长度）和**结尾*
 > 外设本身的速度并没有变。DMA 的价值在于让 CPU 在这段时间里能去干别的事，所以它适合**大块、连续**的数据；少量零散数据用中断反而更划算，不值得为它配置一次 DMA。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：中断与 DMA 都从外设请求开始，但数据搬运者不同">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：中断与 DMA 都从外设请求开始，但数据搬运者不同">
 <text class="ts" x="380" y="24" text-anchor="middle">中断通知事件，DMA 搬运数据</text>
 <rect class="b1" x="25" y="66" width="125" height="44" rx="9"/>
 <rect class="b2" x="175" y="66" width="125" height="44" rx="9"/>
@@ -78,7 +78,7 @@ DMA 则只在**开头**（设置源地址、目的地址、长度）和**结尾*
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">中断在指令边界响应 · DMA 需总线控制权</text>
 </svg>
-<figcaption>图 1：中断与 DMA 都从外设请求开始，但数据搬运者不同</figcaption>
+<figcaption>图 2：中断与 DMA 都从外设请求开始，但数据搬运者不同</figcaption>
 </figure>
 
 ## 二、中断向量与优先级
@@ -109,13 +109,34 @@ DMA 传输方式：
 
 ## 例子：一次磁盘读
 
+从磁盘读 4 KB 到内存，三种方式下 CPU 实际被占用多久（假设中断进出一次 1 μs）：
+
 ```text
-1. CPU 向磁盘控制器发读命令，设置 DMA 目标地址与长度
-2. 磁盘准备好数据 → 发 DMA 请求
-3. DMA 控制器占用总线，把数据写入内存
-4. 传输完成 → 发中断给 CPU
-5. CPU 执行中断服务程序，标记缓冲区可用
+程序查询
+  全程盯着，磁盘 5 ms 的机械延迟里 CPU 什么也干不了
+  CPU 占用 = 5000 μs
+
+中断驱动，每传 4 字节中断一次
+  中断次数 = 4096 ÷ 4 = 1024 次
+  CPU 占用 = 1024 × 1 μs = 1024 μs
+
+DMA
+  传输全程由 DMA 控制器完成，只在结束时中断一次
+  CPU 占用 = 1 μs
 ```
+
+**从 5000 到 1，差了三个数量级。**
+
+但要注意第二行那个假设：「每传 4 字节中断一次」对应的是没有缓冲的简单接口。现实中的接口几乎都带 FIFO 缓冲（比如 16 字节深），攒满了再中断：
+
+```text
+带 16 字节 FIFO：中断次数 = 4096 ÷ 16 = 256 次 → 256 μs
+带 512 字节缓冲：中断次数 = 8 次            →   8 μs
+```
+
+**加缓冲是比换 DMA 更便宜的一步优化**——它不改变控制方式，只是把中断频率降下来。所以实际系统里常见的顺序是：先加 FIFO，不够再上 DMA。
+
+这也解释了网卡上的「中断合并」（interrupt coalescing）：攒够若干个包或等够若干微秒再中断一次。高速网卡上这个参数直接决定了 CPU 开销和延迟的平衡点。
 
 ## 深化：中断响应时机
 
@@ -128,15 +149,37 @@ DMA 传输方式：
 
 ## 进阶：中断延迟与实时性
 
-中断延迟 = 关中断最长时间 + 指令边界等待 + 向量跳转 + 保存现场。
+「中断很快」是个模糊的说法。拆开看，从设备拉中断线到 ISR 第一条指令，中间有四段：
 
-硬实时系统要给出中断延迟上界，因此：
+<figure class="fig">
+<svg viewBox="0 0 760 272" class="dg" role="img" aria-label="图 3：中断响应延迟由四段构成，最长一段往往是关中断临界区">
+<text class="th" x="380" y="28" text-anchor="middle">中断延迟不是一个数，是四段之和</text>
+<text class="ts" x="24" y="76" dominant-baseline="middle">① 等指令结束</text>
+<rect class="b1" x="190" y="62" width="60" height="28" rx="5"/>
+<text class="ts" x="262" y="76" dominant-baseline="middle">几个到几十个周期，看最长指令</text>
+<text class="ts" x="24" y="112" dominant-baseline="middle">② 等关中断解除</text>
+<rect class="b4" x="190" y="98" width="330" height="28" rx="5"/>
+<text class="ts" x="532" y="112" dominant-baseline="middle">最不可控的一段</text>
+<text class="ts" x="24" y="148" dominant-baseline="middle">③ 保存现场</text>
+<rect class="b2" x="190" y="134" width="90" height="28" rx="5"/>
+<text class="ts" x="292" y="148" dominant-baseline="middle">压栈若干寄存器，几十个周期</text>
+<text class="ts" x="24" y="184" dominant-baseline="middle">④ 查向量跳转</text>
+<rect class="b3" x="190" y="170" width="45" height="28" rx="5"/>
+<text class="ts" x="247" y="184" dominant-baseline="middle">查表一次，很快</text>
+<text class="ta" x="380" y="220" text-anchor="middle">最长的是第二段，而它由你自己的代码决定</text>
+<rect class="bg" x="40" y="234" width="680" height="28" rx="9"/>
+<text class="ts" x="380" y="248" text-anchor="middle" dominant-baseline="middle">所以实时系统的硬指标是「临界区最长多少周期」</text>
+</svg>
+<figcaption>图 3：硬件那三段都是常数，只有关中断那一段是你写出来的</figcaption>
+</figure>
 
-- 尽量缩短关中断区间；
-- 关键中断设置最高优先级；
-- 把耗时工作放到中断下半部（任务/线程）处理。
+第二段之所以最要命，是因为它**不在硬件手册里**：芯片厂商标称的「中断延迟 12 个周期」指的是第①③④段，而第②段取决于你的驱动里最长的那个关中断临界区。一段 500 个周期的关中断代码，就能让实际延迟变成标称值的四十倍。
 
-这与操作系统中的顶半部/底半部机制直接对应。
+实时系统的三条应对：
+
+- **临界区要短，而且要能被量化。** 不是「尽量短」，是「最长不超过 N 个周期」，并且有工具去测。
+- **中断分两层。** 上半部只做最紧急的事（读走数据、清中断标志）然后立刻返回；耗时的处理放到下半部，在开中断的环境里慢慢做。
+- **区分中断延迟和调度延迟。** 中断进了 ISR 只是第一步，如果真正的处理在某个任务里，还要等调度器切过去——**这一段往往比中断延迟本身大得多**，而它常常被漏算。
 
 ## 常见坑
 

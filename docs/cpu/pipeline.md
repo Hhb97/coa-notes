@@ -23,7 +23,7 @@ summary: 指令流水线的并行思想、时空图、吞吐率与加速比计�
 当 n 很大时，加速比趋近 k，吞吐率趋近 `1/T`。
 
 <figure class="fig">
-<svg viewBox="0 0 760 274" class="dg" role="img" aria-label="图 2：五条指令在五段流水线上的时空图">
+<svg viewBox="0 0 760 274" class="dg" role="img" aria-label="图 1：五条指令在五段流水线上的时空图">
 <text class="th" x="380" y="34" text-anchor="middle">时空图：5 条指令，9 个周期跑完</text>
 <text class="ts" x="160" y="62" text-anchor="middle">1</text>
 <text class="ts" x="220" y="62" text-anchor="middle">2</text>
@@ -92,7 +92,7 @@ summary: 指令流水线的并行思想、时空图、吞吐率与加速比计�
 <rect class="bg" x="40" y="236" width="680" height="28" rx="9"/>
 <text class="ts" x="380" y="250" text-anchor="middle" dominant-baseline="middle">前 4 个周期在填充，后 4 个在排空，中间才是满负荷</text>
 </svg>
-<figcaption>图 2：总周期数 = k + (n-1)，图里就是 5 + 4 = 9</figcaption>
+<figcaption>图 1：总周期数 = k + (n-1)，图里就是 5 + 4 = 9</figcaption>
 </figure>
 
 时空图把公式里的 `k + (n-1)` 变得一目了然：图中 5 段流水线跑 5 条指令，总共 `5 + 4 = 9` 个周期。
@@ -100,7 +100,7 @@ summary: 指令流水线的并行思想、时空图、吞吐率与加速比计�
 **前 4 个周期在填充、后 4 个在排空**，只有中间几个周期是五个阶段都在干活的满负荷状态。这正是"n 要足够大加速比才接近 k"的直观原因——指令越少，填充排空的开销占比越高。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：五级流水线，多条指令在不同阶段同时推进">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：五级流水线，多条指令在不同阶段同时推进">
 <text class="ts" x="380" y="24" text-anchor="middle">流水线提高吞吐，不缩短单条延迟</text>
 <rect class="b1" x="25" y="66" width="120" height="44" rx="9"/>
 <rect class="b2" x="170" y="66" width="120" height="44" rx="9"/>
@@ -124,7 +124,7 @@ summary: 指令流水线的并行思想、时空图、吞吐率与加速比计�
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">周期数 = k + n - 1 · 加速比上限为 k</text>
 </svg>
-<figcaption>图 1：五级流水线，多条指令在不同阶段同时推进</figcaption>
+<figcaption>图 2：五级流水线，多条指令在不同阶段同时推进</figcaption>
 </figure>
 
 ## 二、时空图
@@ -149,14 +149,32 @@ summary: 指令流水线的并行思想、时空图、吞吐率与加速比计�
 
 ## 例子：算一次加速比
 
-```text
-5 段流水线，主频相同，非流水每条 5T，流水每周期 T
-处理 100 条指令：
+5 段流水线，每段组合逻辑 2 ns，执行 100 条指令：
 
-非流水 = 100 × 5T = 500T
-流水   = (5 + 100 - 1) × T = 104T
-加速比 = 500 / 104 ≈ 4.81（接近上限 5）
+```text
+非流水  = 100 × 5 × 2        = 1000 ns
+流水线  = (5 + 100 - 1) × 2  =  208 ns
+加速比  = 1000 / 208         = 4.81    （理论上限 5）
 ```
+
+指令数越多越接近上限，因为填充的 k-1 个周期被摊薄了：
+
+| 指令数 | 流水周期数 | 加速比 |
+| --- | --- | --- |
+| 10 | 14 | 3.57 |
+| 100 | 104 | 4.81 |
+| 1000 | 1004 | 4.98 |
+
+但上面算的是**理想情况**。加上段间锁存器的开销（每段 0.2 ns），时钟周期从 2 ns 变成 2.2 ns：
+
+```text
+流水线 = 104 × 2.2 = 228.8 ns
+加速比 = 1000 / 228.8 = 4.37
+```
+
+**还有一件容易混的事：流水线不缩短单条指令的延迟。** 一条指令仍然要走完 5 段，非流水是 10 ns，流水后反而是 11 ns（多了锁存开销）。
+
+流水线提高的是**吞吐**，不是延迟。这个区别在设计时很关键：要降低单次响应时间，加深流水线不但没用，还会更糟。
 
 ## 深化：流水线深度不是越深越好
 
@@ -169,13 +187,43 @@ summary: 指令流水线的并行思想、时空图、吞吐率与加速比计�
 
 ## 进阶：理想与真实流水线
 
-理想公式假设每周期都有一条指令进入且无停顿。真实流水线中：
+既然加速比上限是段数 k，那把 k 做大不就行了？算一下就知道为什么不行。
 
-```text
-实际周期数 = 理想周期数 + 冒险停顿数
-```
+设总组合逻辑 10 ns，每级锁存开销 0.3 ns；分支占 20%，预测准确率 95%，预测失败要清空半条流水线：
 
-后续 [流水线冒险](#/cpu/hazard) 讨论结构、数据和控制三类冒险，它们正是停顿的主要来源。
+<figure class="fig">
+<svg viewBox="0 0 760 274" class="dg" role="img" aria-label="图 3：流水线段数加深时有效吞吐的收益递减">
+<text class="th" x="380" y="28" text-anchor="middle">段数翻倍，吞吐涨得越来越少</text>
+<text class="ts" x="24" y="76" dominant-baseline="middle">5 段</text>
+<rect class="b1" x="150" y="62" width="117" height="28" rx="5"/>
+<text class="ts" x="208" y="76" text-anchor="middle" dominant-baseline="middle">0.42 条/ns</text>
+<text class="ta" x="282" y="81">基准</text>
+<text class="ts" x="24" y="112" dominant-baseline="middle">10 段</text>
+<rect class="b2" x="150" y="98" width="203" height="28" rx="5"/>
+<text class="ts" x="251" y="112" text-anchor="middle" dominant-baseline="middle">0.73 条/ns</text>
+<text class="ta" x="368" y="117">涨 73%</text>
+<text class="ts" x="24" y="148" dominant-baseline="middle">20 段</text>
+<rect class="b3" x="150" y="134" width="315" height="28" rx="5"/>
+<text class="ts" x="307" y="148" text-anchor="middle" dominant-baseline="middle">1.14 条/ns</text>
+<text class="ta" x="480" y="153">涨 55%</text>
+<text class="ts" x="24" y="184" dominant-baseline="middle">40 段</text>
+<rect class="b4" x="150" y="170" width="420" height="28" rx="5"/>
+<text class="ts" x="360" y="184" text-anchor="middle" dominant-baseline="middle">1.52 条/ns</text>
+<text class="ta" x="585" y="189">涨 33%</text>
+<text class="ta" x="380" y="218" text-anchor="middle">而功耗随频率上升，复杂度随段数上升，所以实际停在十几级</text>
+<rect class="bg" x="40" y="232" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="249" text-anchor="middle" dominant-baseline="middle">段数越深，一次分支预测失败要清空的级数越多，惩罚也越大</text>
+</svg>
+<figcaption>图 3：收益递减来自两头——锁存开销摊不薄，分支惩罚却在变大</figcaption>
+</figure>
+
+三个限制因素，谁都绕不开：
+
+- **锁存开销不随段数摊薄。** 每级固定 0.3 ns，40 段时它占了周期的一半还多。
+- **分支惩罚随段数线性增长。** 5 段时清空 2 级，40 段时清空 20 级。即使预测准确率 95%，剩下那 5% 的代价也在翻倍。
+- **功耗随频率近似线性、随电压平方增长。** 这是 2005 年之后主频停止飙升的直接原因，也是设计转向多核的起点。
+
+所以现代处理器的段数大多落在 14 到 20 之间——**不是做不深，是再深就不划算了**。
 
 ## 常见坑
 

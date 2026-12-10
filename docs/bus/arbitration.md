@@ -21,7 +21,7 @@ summary: 总线仲裁的集中式与分布式方式，同步与异步时序差�
 | 分布式（CSMA/CD 等） | 无中心仲裁，冲突需检测与重传 |
 
 <figure class="fig">
-<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：三种集中式总线仲裁方式的控制线数量与灵活性对比">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 1：三种集中式总线仲裁方式的控制线数量与灵活性对比">
 <text class="th" x="380" y="34" text-anchor="middle">三种集中式仲裁：控制线数量 vs 灵活性</text>
 <rect class="bg" x="40" y="56" width="220" height="120" rx="10"/>
 <text class="th" x="150" y="76" text-anchor="middle">链式查询</text>
@@ -41,7 +41,7 @@ summary: 总线仲裁的集中式与分布式方式，同步与异步时序差�
 <rect class="bg" x="40" y="186" width="680" height="32" rx="9"/>
 <text class="ts" x="380" y="202" text-anchor="middle" dominant-baseline="middle">本质是在控制线数量和响应速度之间选：设备少用独立请求，多则用链式</text>
 </svg>
-<figcaption>图 2：三种方式的差别，归根到底是愿意为仲裁拉多少根线</figcaption>
+<figcaption>图 1：三种方式的差别，归根到底是愿意为仲裁拉多少根线</figcaption>
 </figure>
 
 三种集中式方式的差别，归根到底是**愿意为仲裁拉多少根控制线**：链式查询只要一根链式信号线，代价是优先级被物理位置写死；独立请求给每个设备一对请求/响应线，最快最灵活，但设备一多线就爆炸。
@@ -50,7 +50,7 @@ summary: 总线仲裁的集中式与分布式方式，同步与异步时序差�
 > 固定优先级可能让低优先级设备长期饿死，需要轮询或老化机制。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：一次总线事务的基本阶段">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：一次总线事务的基本阶段">
 <text class="ts" x="380" y="24" text-anchor="middle">总线是共享资源，仲裁决定顺序</text>
 <rect class="b1" x="25" y="66" width="125" height="44" rx="9"/>
 <rect class="b2" x="175" y="66" width="125" height="44" rx="9"/>
@@ -74,7 +74,7 @@ summary: 总线仲裁的集中式与分布式方式，同步与异步时序差�
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">同步看时钟 · 异步看握手 · 突发传多个数据</text>
 </svg>
-<figcaption>图 1：一次总线事务的基本阶段</figcaption>
+<figcaption>图 2：一次总线事务的基本阶段</figcaption>
 </figure>
 
 ## 二、同步与异步时序
@@ -101,14 +101,29 @@ summary: 总线仲裁的集中式与分布式方式，同步与异步时序差�
 
 ## 例子：带宽计算
 
-```text
-总线位宽 32 bit = 4 B
-时钟 100 MHz，1 传输/周期
-带宽 = 4 B × 100M = 400 MB/s
+同步总线，位宽 32 位、时钟 100 MHz、每个总线周期传一次：
 
-若突发长度 4，地址阶段占 1 周期、数据 4 周期：
-有效带宽 = 16 B / 5 周期 × 100M = 320 MB/s
+```text
+最大带宽 = 32 bit × 100 MHz ÷ 8 = 400 MB/s
 ```
+
+但实际用不满，因为每次传输前要先仲裁、发地址：
+
+```text
+一次典型传输：仲裁 1 周期 + 地址 1 周期 + 数据 1 周期 = 3 周期
+有效带宽 = 400 / 3 ≈ 133 MB/s
+```
+
+**利用率只有三分之一。** 改成突发传输（一次地址带 8 个数据）：
+
+```text
+一次传输：仲裁 1 + 地址 1 + 数据 8 = 10 周期，传 32 字节
+有效带宽 = 32 B × 100 MHz / 10 = 320 MB/s，利用率 80%
+```
+
+突发长度从 1 加到 8，带宽涨了 1.4 倍——**而总线宽度和频率一个字没改**。
+
+这就是为什么现代总线协议都以突发为基本单位。代价是延迟：短小的随机访问要等整个突发走完，所以总线上混着大块传输和小块控制命令时，后者的延迟会被前者顶得很高。这正好引出下一节的仲裁问题。
 
 ## 深化：总线不是越快越好
 
@@ -121,13 +136,38 @@ summary: 总线仲裁的集中式与分布式方式，同步与异步时序差�
 
 ## 进阶：仲裁与 QoS
 
-总线仲裁本质上就是资源调度。高性能 SoC 中会给不同主设备（CPU、GPU、DMA）设置 QoS 优先级与带宽配额：
+仲裁策略决定的不是平均带宽，是**最低优先级设备的最坏等待时间**：
 
-- 低延迟请求（CPU 取指）优先；
-- 大块 DMA 传输可延后但保证带宽；
-- 避免某个主设备长期霸占总线。
+<figure class="fig">
+<svg viewBox="0 0 760 270" class="dg" role="img" aria-label="图 3：三种仲裁策略下最低优先级设备的最坏等待时间">
+<text class="th" x="380" y="28" text-anchor="middle">最低优先级的设备，最坏要等多久</text>
+<rect class="b4" x="40" y="62" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="81" text-anchor="middle" dominant-baseline="middle">固定优先级</text>
+<text class="ta" x="250" y="86">理论上可能饿死，等待没有上限</text>
+<rect class="b3" x="40" y="108" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="127" text-anchor="middle" dominant-baseline="middle">轮询</text>
+<text class="ta" x="250" y="132">最坏等其余设备各一次，上限确定</text>
+<rect class="b2" x="40" y="154" width="190" height="38" rx="8"/>
+<text class="ts" x="135" y="173" text-anchor="middle" dominant-baseline="middle">带时限的优先级</text>
+<text class="ta" x="250" y="178">高优先级先走，但超时强制让出</text>
+<text class="ta" x="380" y="214" text-anchor="middle">8 个设备、每次传输 1 微秒：轮询最坏等 7 微秒，固定优先级无上限</text>
+<rect class="bg" x="40" y="228" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="245" text-anchor="middle" dominant-baseline="middle">实时系统要的是「上限确定」，而不是「平均最快」</text>
+</svg>
+<figcaption>图 3：平均吞吐最高的策略，往往是最坏延迟最差的那一个</figcaption>
+</figure>
 
-这与操作系统中的调度问题很像，只是发生在硬件层面。
+三者的取舍很清楚：
+
+| 策略 | 平均吞吐 | 最坏延迟 | 适合 |
+| --- | --- | --- | --- |
+| 固定优先级 | 高 | **无上限** | 优先级差异大且低优先级可等 |
+| 轮询 | 中 | 确定（n-1 次） | 设备地位接近 |
+| 带时限的优先级 | 较高 | 确定（时限 × n） | 既有实时要求又有性能要求 |
+
+**第三种是实际系统里最常见的**，因为前两种各自的缺点都致命：固定优先级下，一个高频的高优先级设备能把低优先级设备完全挤死；纯轮询下，紧急请求也要排队等一轮。
+
+现代片上总线（如 AXI）更进一步，把这件事做成了 QoS 等级加权：每个主设备有一个权重，仲裁器按权重分配带宽份额，同时给每个请求一个「最晚服务时间」。这样既保证了份额，也保证了上限——**本质上还是上面第三行那个思路**。
 
 ## 常见坑
 

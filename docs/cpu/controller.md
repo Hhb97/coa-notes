@@ -18,7 +18,7 @@ summary: 硬布线控制器与微程序控制器的设计思路、优缺点与�
 输出：PC 写使能、寄存器读写选择、ALU 操作码、存储器读写、总线选择等。
 
 <figure class="fig">
-<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 2：硬布线控制器用组合逻辑算出信号，微程序控制器查微指令存储器">
+<svg viewBox="0 0 760 240" class="dg" role="img" aria-label="图 1：硬布线控制器用组合逻辑算出信号，微程序控制器查微指令存储器">
 <text class="th" x="380" y="34" text-anchor="middle">两种控制器：算出来 vs 查出来</text>
 <rect class="bg" x="40" y="56" width="330" height="120" rx="10"/>
 <text class="th" x="205" y="76" text-anchor="middle">硬布线</text>
@@ -37,7 +37,7 @@ summary: 硬布线控制器与微程序控制器的设计思路、优缺点与�
 <rect class="bg" x="40" y="186" width="680" height="32" rx="9"/>
 <text class="ts" x="380" y="202" text-anchor="middle" dominant-baseline="middle">RISC 指令少且规整，适合硬布线；CISC 指令多且复杂，适合微程序</text>
 </svg>
-<figcaption>图 2：一个把控制逻辑固化进电路，一个把它变成可改写的"程序"</figcaption>
+<figcaption>图 1：一个把控制逻辑固化进电路，一个把它变成可改写的"程序"</figcaption>
 </figure>
 
 两种实现的本质差别是**控制信号从哪来**：硬布线用组合逻辑**当场算出来**，微程序从微指令存储器里**查出来**。
@@ -45,7 +45,7 @@ summary: 硬布线控制器与微程序控制器的设计思路、优缺点与�
 这决定了各自的取舍：硬布线快一拍，但指令集一改就得重新设计电路；微程序多一次微指令访存所以慢，但改指令只是改存储内容。所以 RISC（指令少而规整）多用硬布线，CISC（指令多而复杂）多用微程序。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：控制器把指令与时序翻译成控制信号">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：控制器把指令与时序翻译成控制信号">
 <text class="ts" x="380" y="24" text-anchor="middle">控制信号不是数据，而是对数据通路的命令</text>
 <rect class="b1" x="25" y="66" width="130" height="44" rx="9"/>
 <rect class="b2" x="180" y="66" width="130" height="44" rx="9"/>
@@ -69,7 +69,7 @@ summary: 硬布线控制器与微程序控制器的设计思路、优缺点与�
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">硬布线重速度 · 微程序重灵活</text>
 </svg>
-<figcaption>图 1：控制器把指令与时序翻译成控制信号</figcaption>
+<figcaption>图 2：控制器把指令与时序翻译成控制信号</figcaption>
 </figure>
 
 ## 二、硬布线控制器
@@ -99,15 +99,35 @@ summary: 硬布线控制器与微程序控制器的设计思路、优缺点与�
 
 ## 例子：微程序执行流程
 
+取指阶段的微程序大致是这样四条微指令：
+
 ```text
-公共取指微程序：
-  PC→MAR, Read → MDR→IR, PC+1
-       ↓ 根据 IR 操作码
-ADD 微程序：
-  读寄存器 → ALU 加 → 写回 → 更新 PSW
-       ↓
-回到公共取指微程序
+微地址  微操作                            下地址
+ 0      MAR ← PC, Read                    1
+ 1      MDR ← M, PC ← PC + 4              2
+ 2      IR ← MDR                          3
+ 3      根据 IR 操作码跳到对应的微程序入口   （多路分支）
 ```
+
+算一下控制存储器要多大：
+
+```text
+指令集 100 条，平均每条 6 条微指令  →  约 600 条微指令
+加上取指、中断等公共段            →  约 640 条
+微指令宽度（水平型）              →  约 80 位
+控制存储器 = 640 × 80 bit ≈ 6.4 KB
+```
+
+对照硬布线实现：同样的控制逻辑用组合电路做，面积更小、延迟更短（不用查表），但**改一条指令的行为要重新设计电路**。
+
+| | 微程序 | 硬布线 |
+| --- | --- | --- |
+| 速度 | 慢（多一次查表） | 快 |
+| 面积 | 控存占地方 | 小 |
+| 可改性 | **改表就行** | 要重新流片 |
+| 适合 | 指令复杂、种类多 | 指令简单、追求速度 |
+
+第三行是微程序至今没有消失的原因：**x86 的微码可以在开机时由 BIOS 更新**，这让芯片出厂后仍能修复某些指令级的缺陷——近年几次著名的处理器漏洞，缓解措施就是通过微码更新下发的。
 
 ## 深化：微指令与机器指令
 
@@ -120,9 +140,49 @@ ADD 微程序：
 
 ## 进阶：水平型与垂直型微指令
 
-水平型微指令一位对应一个控制信号，并行度高、微程序短，但字很长；垂直型类似机器指令编码，字短但需译码、并行度低。
+同一组控制信号，两种编码方式，是典型的空间换时间：
 
-现代设计常采用混合编码，在控制存储容量与执行速度之间折中。
+<figure class="fig">
+<svg viewBox="0 0 760 262" class="dg" role="img" aria-label="图 3：水平型与垂直型微指令的编码方式对比">
+<text class="th" x="380" y="28" text-anchor="middle">同一组控制信号，两种编码方式</text>
+<text class="ts" x="24" y="80" dominant-baseline="middle">水平型</text>
+<rect class="b1" x="100" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="152" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="204" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="256" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="308" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="360" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="412" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="464" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="516" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="568" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="620" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="672" y="66" width="48" height="28" rx="4"/>
+<text class="ts" x="380" y="110" text-anchor="middle">每一位直接对应一个控制信号，并行度高，但指令很宽</text>
+<text class="ts" x="24" y="146" dominant-baseline="middle">垂直型</text>
+<rect class="b2" x="100" y="132" width="180" height="28" rx="4"/>
+<text class="ts" x="190" y="146" text-anchor="middle" dominant-baseline="middle">字段 1 编码</text>
+<rect class="b2" x="290" y="132" width="180" height="28" rx="4"/>
+<text class="ts" x="380" y="146" text-anchor="middle" dominant-baseline="middle">字段 2 编码</text>
+<rect class="b2" x="480" y="132" width="180" height="28" rx="4"/>
+<text class="ts" x="570" y="146" text-anchor="middle" dominant-baseline="middle">字段 3 编码</text>
+<text class="ts" x="380" y="176" text-anchor="middle">字段编码过，要再译码一次，指令短但多一级延迟</text>
+<text class="ta" x="380" y="206" text-anchor="middle">水平型省时间花面积，垂直型省面积花时间</text>
+<rect class="bg" x="40" y="220" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="237" text-anchor="middle" dominant-baseline="middle">现代处理器两者都用：常用指令走硬布线，复杂指令走微程序</text>
+</svg>
+<figcaption>图 3：这是一道纯粹的编码题——用宽度换译码延迟</figcaption>
+</figure>
+
+具体的数量级：同一套 80 个控制信号，水平型微指令就是 80 位；垂直型把互斥的信号分组编码（比如 8 个互斥的 ALU 操作只用 3 位表示），整条压到 20 位左右，**控制存储器缩到四分之一**，但每次取出来要多一级译码器的延迟。
+
+现实中的处理器很少二选一，而是**混合**：
+
+- 简单指令（算术、逻辑、分支）走硬布线，一个周期出控制信号，不查表。
+- 复杂指令（串操作、某些系统指令）走微程序，慢一点但省面积、可更新。
+- 两者的分界线随着工艺进步在移动——晶体管越便宜，走硬布线的比例越高。
+
+所以「微程序 vs 硬布线」在今天不是一道选择题，而是**一条分界线画在哪**的问题。
 
 ## 常见坑
 

@@ -20,7 +20,7 @@ summary: 冯诺依曼结构的五大部件与存储程序思想，以及 MIPS、
 指令与数据同存于存储器，CPU 按程序计数器（PC）取指执行。这就是存储程序原理。
 
 <figure class="fig">
-<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 2：五大部件，实线为数据流，虚线为控制流">
+<svg viewBox="0 0 760 250" class="dg" role="img" aria-label="图 1：五大部件，实线为数据流，虚线为控制流">
 <text class="th" x="380" y="34" text-anchor="middle">五大部件：数据流与控制流</text>
 <rect class="b1" x="40" y="110" width="120" height="46" rx="9"/>
 <text class="tb" x="100" y="133" text-anchor="middle" dominant-baseline="middle">输入设备</text>
@@ -45,7 +45,7 @@ summary: 冯诺依曼结构的五大部件与存储程序思想，以及 MIPS、
 <rect class="bg" x="40" y="212" width="680" height="32" rx="9"/>
 <text class="ts" x="380" y="228" text-anchor="middle" dominant-baseline="middle">指令和数据同存于存储器，靠 PC 决定取哪条——这就是存储程序</text>
 </svg>
-<figcaption>图 2：控制器不搬数据，它只发信号指挥别人搬</figcaption>
+<figcaption>图 1：控制器不搬数据，它只发信号指挥别人搬</figcaption>
 </figure>
 
 图里的实线是**数据流**，虚线是**控制流**——这两条线分开看，很多疑惑会自然消失：控制器自己不搬数据，它只发信号指挥运算器和存储器动作。
@@ -53,7 +53,7 @@ summary: 冯诺依曼结构的五大部件与存储程序思想，以及 MIPS、
 「指令和数据同存」带来的直接后果是：**计算机无法从内容上区分指令和数据**，靠的是 PC 指向哪里就把哪里当指令。这既是通用性的来源，也是缓冲区溢出攻击能成立的根源。
 
 <figure class="fig">
-<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 1：冯诺依曼五大部件，指令与数据同存于存储器">
+<svg viewBox="0 0 760 210" class="dg" role="img" aria-label="图 2：冯诺依曼五大部件，指令与数据同存于存储器">
 <text class="ts" x="380" y="24" text-anchor="middle">存储程序 + 程序控制</text>
 <rect class="b1" x="25" y="66" width="120" height="44" rx="9"/>
 <rect class="b2" x="170" y="66" width="120" height="44" rx="9"/>
@@ -77,7 +77,7 @@ summary: 冯诺依曼结构的五大部件与存储程序思想，以及 MIPS、
 <rect class="bg" x="20" y="178" width="720" height="24" rx="7"/>
 <text class="ts" x="380" y="190" text-anchor="middle" dominant-baseline="middle">性能 = f / CPI × 指令数，不能只看主频</text>
 </svg>
-<figcaption>图 1：冯诺依曼五大部件，指令与数据同存于存储器</figcaption>
+<figcaption>图 2：冯诺依曼五大部件，指令与数据同存于存储器</figcaption>
 </figure>
 
 ## 二、基本性能指标
@@ -109,14 +109,38 @@ Fe 是可改进部分占比，Se 是该部分加速倍数。
 
 ## 例子：算一次性能
 
+一个程序 10 亿条指令，CPI 1.5，主频 3 GHz：
+
 ```text
-程序含 2×10⁸ 条指令，CPI=1.25，主频 2 GHz
-
-CPU 时间 = 指令数 × CPI / 主频
-         = 2e8 × 1.25 / 2e9 = 0.125 s
-
-MIPS = 2e9 / (1.25 × 1e6) = 1600 MIPS
+CPU 时间 = 指令数 × CPI ÷ 主频
+         = 1e9 × 1.5 ÷ 3e9
+         = 0.5 秒
 ```
+
+三个因子分别由谁决定，这才是公式真正有用的地方：
+
+| 因子 | 谁决定 | 怎么改 |
+| --- | --- | --- |
+| 指令数 | 算法、编译器、指令集 | 换算法、开优化、用更强的指令 |
+| CPI | 微架构 | 流水线、Cache、分支预测 |
+| 主频 | 工艺、电路设计 | 换工艺、加深流水线 |
+
+**关键是它们互相制约**，所以不能只盯一个：
+
+```text
+RISC：指令简单 → CPI 降到接近 1，但指令数上升三成
+深流水：主频能提一倍，但分支惩罚变大 → CPI 上升
+编译器优化：指令数降两成，但可能让 Cache 局部性变差 → CPI 上升
+```
+
+举个具体的：把流水线从 10 段加深到 20 段，主频从 2 GHz 提到 3.5 GHz（涨 75%），但 CPI 从 1.2 升到 1.5（涨 25%）。
+
+```text
+原来 = 1e9 × 1.2 ÷ 2.0e9 = 0.60 秒
+现在 = 1e9 × 1.5 ÷ 3.5e9 = 0.43 秒    快了 28%
+```
+
+**主频涨 75%，实际只快 28%。** 这就是为什么「主频越高越快」是个很不可靠的判断——它只是三个因子中的一个。
 
 ## 深化：主频不是唯一指标
 
@@ -129,13 +153,43 @@ MIPS = 2e9 / (1.25 × 1e6) = 1600 MIPS
 
 ## 进阶：性能评价的层次
 
-性能可以在三个层次讨论：
+MIPS（每秒百万条指令）看起来是个性能指标，但它有个致命问题：
 
-- **指令级**：CPI、IPC、流水线停顿；
-- **程序级**：执行时间、MIPS、MFLOPS；
-- **系统级**：吞吐率、响应时间、加速比。
+<figure class="fig">
+<svg viewBox="0 0 760 272" class="dg" role="img" aria-label="图 3：MIPS 数值更高的机器实际执行同一程序反而更慢">
+<text class="th" x="380" y="28" text-anchor="middle">MIPS 高，不等于跑得快</text>
+<rect class="bg" x="30" y="52" width="330" height="140" rx="10"/>
+<text class="th" x="195" y="74" text-anchor="middle">A 机</text>
+<text class="ts" x="195" y="102" text-anchor="middle">主频 2 GHz，CPI 1.0</text>
+<text class="ts" x="195" y="126" text-anchor="middle">MIPS = 2000</text>
+<text class="ts" x="195" y="150" text-anchor="middle">但这段程序要 20 亿条指令</text>
+<text class="ta" x="195" y="176" text-anchor="middle">耗时 1.0 秒</text>
+<rect class="bg" x="400" y="52" width="330" height="140" rx="10"/>
+<text class="th" x="565" y="74" text-anchor="middle">B 机</text>
+<text class="ts" x="565" y="102" text-anchor="middle">主频 2 GHz，CPI 4.0</text>
+<text class="ts" x="565" y="126" text-anchor="middle">MIPS = 500</text>
+<text class="ts" x="565" y="150" text-anchor="middle">但这段程序只要 2 亿条指令</text>
+<text class="ta" x="565" y="176" text-anchor="middle">耗时 0.4 秒</text>
+<text class="ta" x="380" y="216" text-anchor="middle">MIPS 差了四倍，实际 B 机快一倍半</text>
+<rect class="bg" x="40" y="230" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="247" text-anchor="middle" dominant-baseline="middle">因为「一条指令」在两个指令集里不是同一个工作量</text>
+</svg>
+<figcaption>图 3：指令数不可比时，每秒多少条指令就没有意义</figcaption>
+</figure>
 
-题目问「性能」时先看上下文。组成原理考试常在前两层，系统结构讨论更多在第三层。
+性能指标按可靠性排，从低到高是这样：
+
+| 指标 | 可比性 | 问题 |
+| --- | --- | --- |
+| 主频 | 最差 | 只是三因子之一 |
+| MIPS | 差 | 跨指令集完全不可比 |
+| MFLOPS | 中 | 只对浮点密集程序有意义 |
+| 基准测试分数 | 较好 | 取决于测试集是否代表你的负载 |
+| **跑你自己的程序** | **最好** | 没有可比性问题，但只对你有效 |
+
+**最后一行才是唯一可靠的办法。** 前面几个的价值在于「在没法跑真实程序时提供一个粗略参照」，而不是「用来下结论」。
+
+这和前面讲 Amdahl 定律是同一件事的两面：Amdahl 说「优化不可改进的部分没用」，这里说「指标测不到你关心的部分也没用」——**都在提醒先搞清楚时间实际花在哪**。
 
 ## 常见坑
 

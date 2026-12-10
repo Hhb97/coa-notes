@@ -196,20 +196,61 @@ write(
    '数组遍历：基址 A 固定，变址寄存器内容随下标变化。'),
   ('相对寻址的基准是什么？',
    '程序计数器 PC 的内容，通常指向当前指令之后的下一条指令。')],
- example=('EA 计算', '''```text
-指令：LOAD R1, 100(R2)   （变址/基址）
-R2 = 2000
-EA = 100 + 2000 = 2100
-若 M[2100] = 0x0042，则 R1 ← 0x0042
-```'''),
- advanced=('寻址方式与编译器', '''高级语言里的数组、指针、全局变量在机器层面对应不同寻址：
+ example=('EA 计算', '''
+设 `R1 = 2000`，变址寄存器 `X = 50`，指令中形式地址 `A = 1000`，内存 `(2000) = 3000`：
 
-- 局部变量 → 栈指针相对寻址；
-- 数组元素 → 基址+变址；
-- 全局变量 → 直接/PC 相对；
-- 指针解引用 → 寄存器间接。
+| 寻址方式 | 有效地址 EA | 访存次数 | 操作数 |
+| --- | --- | --- | --- |
+| 立即寻址 | — | 0 | 1000（就是 A 本身） |
+| 直接寻址 | 1000 | 1 | (1000) |
+| 寄存器寻址 | — | 0 | 2000（R1 的值） |
+| 寄存器间接 | 2000 | 1 | 3000 |
+| 间接寻址 | (1000) | 2 | ((1000)) |
+| 变址寻址 | 1000 + 50 = 1050 | 1 | (1050) |
+| 相对寻址 | PC + 1000 | 1 | 按当前 PC 算 |
 
-理解这层映射，能解释为什么某些写法生成的机器码更短更快。''')
+**访存次数那一列才是性能上的关键。** 间接寻址要两次访存：一次取地址、一次取数据。在 Cache 都命中的情况下这是 2 ns，一旦第一次就缺失，代价直接到 100 ns 以上。
+
+这解释了为什么 RISC 架构大多**只保留寄存器间接和变址两种**：
+
+- 立即数和寄存器寻址不访存，零成本；
+- 寄存器间接、变址各一次访存，可预测；
+- 间接寻址两次访存，而且第二次的地址要等第一次的结果——这在流水线里是实打实的停顿，编译器也没法提前调度。
+
+**少掉的那几种寻址方式，编译器都能用两三条简单指令拼出来**，而且拼出来的版本还能被流水线更好地调度。
+'''),
+ advanced=('寻址方式与编译器', '''
+指令长度是一道预算题——字段总宽度是固定的，想给某一项多分几位，就得从别处拿：
+
+<figure class="fig">
+<svg viewBox="0 0 760 256" class="dg" role="img" aria-label="图 3：32 位定长指令的字段划分与取舍">
+<text class="th" x="380" y="28" text-anchor="middle">指令长度是一道预算题</text>
+<rect class="b1" x="60" y="66" width="120" height="40" rx="6"/>
+<text class="ts" x="120" y="86" text-anchor="middle" dominant-baseline="middle">操作码 6 位</text>
+<rect class="b2" x="180" y="66" width="100" height="40" rx="6"/>
+<text class="ts" x="230" y="86" text-anchor="middle" dominant-baseline="middle">rs 5 位</text>
+<rect class="b2" x="280" y="66" width="100" height="40" rx="6"/>
+<text class="ts" x="330" y="86" text-anchor="middle" dominant-baseline="middle">rt 5 位</text>
+<rect class="b2" x="380" y="66" width="100" height="40" rx="6"/>
+<text class="ts" x="430" y="86" text-anchor="middle" dominant-baseline="middle">rd 5 位</text>
+<rect class="b3" x="480" y="66" width="220" height="40" rx="6"/>
+<text class="ts" x="590" y="86" text-anchor="middle" dominant-baseline="middle">立即数 11 位</text>
+<text class="ta" x="380" y="132" text-anchor="middle">64 种操作码、32 个寄存器，想加一样就得从别处拿</text>
+<rect class="bg" x="40" y="148" width="680" height="100" rx="9"/>
+<text class="th" x="380" y="168" text-anchor="middle">三种常见的取舍</text>
+<text class="ts" x="380" y="192" text-anchor="middle">定长：译码简单、流水线好做，但编码空间紧张</text>
+<text class="ts" x="380" y="214" text-anchor="middle">变长：编码紧凑、指令密度高，但译码要先确定长度</text>
+<text class="ts" x="380" y="236" text-anchor="middle">折中：只允许少数几种长度，比如 2 字节与 4 字节两档</text>
+</svg>
+<figcaption>图 3：11 位立即数只能表示到 2047，再大就要两条指令</figcaption>
+</figure>
+
+上图那 11 位立即数带来一个很具体的后果：**想把常数 100000 装进寄存器，一条指令办不到**。编译器要生成两条——先装高位再装低位。所以在 RISC 汇编里经常看到成对出现的「取高位、或低位」指令。
+
+变址寻址的位数也同理。数组下标超过立即数范围时，编译器要先把偏移算进一个寄存器，再用寄存器间接。**这些都不是性能问题，是编码空间不够带来的指令条数增加**，而指令条数直接影响取指带宽和指令 Cache 的命中率。
+
+反过来看变长指令（x86）的价值也在这里：常用指令只占 2 到 3 字节，同一段程序的代码体积通常比 RISC 小两到三成，指令 Cache 能装下更多——**这是 CISC 至今仍有优势的少数几处之一**。
+''')
 )
 
 write(
@@ -264,19 +305,74 @@ write(
    '把 CISC 指令译码为 RISC 风格微操作，后端用超标量、乱序等 RISC 式技术实现。'),
   ('代码密度与指令数哪个更重要？',
    '取决于场景；CISC 代码密度高，RISC 靠流水线与主频提升吞吐，现代通过压缩指令集折中。')],
- example=('同一操作的对比', '''```c
-c = a + b;   // a,b 在内存
+ example=('同一操作的对比', '''
+C 语句 `a[i] = a[i] + 1`，其中 `a` 的基址在寄存器、`i` 在寄存器：
+
+**RISC（如 RISC-V）要四条：**
+
+```text
+slli  t0, i, 2        # i × 4，算字节偏移
+add   t0, a, t0       # 基址 + 偏移
+lw    t1, 0(t0)       # 取
+addi  t1, t1, 1       # 加
+sw    t1, 0(t0)       # 存
 ```
 
-CISC：一条 `ADD c, a, b` 可能直接完成（访存+加法+写回）。
-RISC：`LW R1,a; LW R2,b; ADD R3,R1,R2; SW R3,c`，四条指令但每条简单规整。'''),
- advanced=('ISA 的生命周期', '''ISA 比微架构稳定得多：x86 从 1978 年至今仍兼容，而微架构每几年就换代。
+五条指令，每条 4 字节，共 20 字节。
 
-这也解释了：
+**CISC（如 x86）一条就够：**
 
-- 软件生态绑定 ISA，迁移成本极高；
-- 新 ISA（如 RISC-V）的价值在于开放与可扩展；
-- 组成原理课程重点讲微机制，体系结构课程讨论 ISA 设计。''')
+```text
+add  dword [rax + rbx*4], 1
+```
+
+一条指令，约 4 字节。
+
+| | RISC | CISC |
+| --- | --- | --- |
+| 指令条数 | 5 | 1 |
+| 代码字节数 | 20 | 4 |
+| 实际执行的微操作 | 5 | **约 4**（内部仍要拆） |
+| 译码复杂度 | 低 | 高 |
+
+**最关键的是第三行**：x86 那一条指令在芯片内部会被拆成「取地址、读内存、加、写内存」几个微操作，执行的工作量和 RISC 差不多。
+
+所以「CISC 一条顶五条所以更快」是错的——**省下来的是代码体积和取指带宽，不是执行时间**。
+'''),
+ advanced=('ISA 的生命周期', '''
+今天的 x86 处理器，内部其实是一台 RISC 机器：
+
+<figure class="fig">
+<svg viewBox="0 0 760 246" class="dg" role="img" aria-label="图 3：复杂指令在处理器内部被拆成多个微操作">
+<text class="th" x="380" y="28" text-anchor="middle">复杂指令在芯片内部仍被拆成简单操作</text>
+<rect class="b1" x="30" y="66" width="190" height="46" rx="8"/>
+<text class="ts" x="125" y="84" text-anchor="middle" dominant-baseline="middle">一条复杂指令</text>
+<text class="ts" x="125" y="102" text-anchor="middle" dominant-baseline="middle">内存加法，一步完成</text>
+<line class="l" x1="220" y1="89" x2="238" y2="89" marker-end="url(#arr)"/>
+<rect class="b3" x="240" y="66" width="190" height="46" rx="8"/>
+<text class="ts" x="335" y="84" text-anchor="middle" dominant-baseline="middle">译码器拆解</text>
+<text class="ts" x="335" y="102" text-anchor="middle" dominant-baseline="middle">拆成三到四个微操作</text>
+<line class="l" x1="430" y1="89" x2="448" y2="89" marker-end="url(#arr)"/>
+<rect class="b2" x="450" y="66" width="280" height="46" rx="8"/>
+<text class="ts" x="590" y="84" text-anchor="middle" dominant-baseline="middle">读内存、相加、写回</text>
+<text class="ts" x="590" y="102" text-anchor="middle" dominant-baseline="middle">各自进流水线乱序执行</text>
+<text class="ta" x="380" y="144" text-anchor="middle">所以「CISC 慢、RISC 快」在今天基本不成立</text>
+<rect class="bg" x="40" y="160" width="680" height="78" rx="9"/>
+<text class="th" x="380" y="180" text-anchor="middle">真正还在的差别只有两条</text>
+<text class="ts" x="380" y="204" text-anchor="middle">译码复杂度：变长指令的译码器更大、更耗电</text>
+<text class="ts" x="380" y="226" text-anchor="middle">指令密度：同一段程序，复杂指令集的代码体积更小</text>
+</svg>
+<figcaption>图 3：指令集是对外的接口，内部实现早就跟它分家了</figcaption>
+</figure>
+
+**指令集是一份接口契约，不是实现。** 这句话的实际后果有三条：
+
+- **老指令永远不能删。** 为了兼容三十年前的二进制程序，x86 至今保留着实模式和一堆没人用的指令。它们不占执行资源，但占译码器的面积和验证成本。
+- **新能力靠扩展加。** SIMD 从 MMX 到 SSE 到 AVX-512，每一代都是往同一个 ISA 上贴新指令。所以判断一颗 CPU 能不能跑某个程序，看的不是架构名，是支持哪些扩展。
+- **同一个 ISA 可以有完全不同的实现。** 同样是 x86，服务器核做宽发射大缓存，低功耗核做窄发射顺序执行——性能差十倍，但跑同一份二进制。
+
+这也是 RISC-V 设计时特别强调「基础指令集极小 + 模块化扩展」的原因：**它想避免的正是 x86 那种「只能加不能减」的积累**。
+''')
 )
 
 write(
@@ -333,25 +429,65 @@ write(
    '时钟周期必须由最慢指令决定，导致简单指令也浪费时间。'),
   ('流水线主要优化什么指标？',
    '吞吐率（单位时间完成的指令数），而不一定是单条指令延迟。')],
- example=('单周期时间估算', '''```text
-各指令延迟：
-R 型 200 ps，Load 350 ps，Store 300 ps，Branch 250 ps
+ example=('单周期时间估算', '''
+各段延迟：取指 200 ps、译码 100 ps、执行 200 ps、访存 200 ps、写回 100 ps，总共 800 ps。
 
-单周期处理器的时钟周期 ≥ 350 ps（最慢指令）
-若改成多周期，每阶段约 100 ps，时钟可提升到 10 GHz 级别
-```'''),
- advanced=('指令周期与中断', '''中断响应发生在一条指令执行完成、下一条指令开始之前。CPU 在该点：
+| 实现方式 | 时钟周期 | CPI | 一条指令耗时 |
+| --- | --- | --- | --- |
+| 单周期 | 800 ps（按最长指令定） | 1 | 800 ps |
+| 多周期 | 200 ps（按最长一段定） | 平均 4.2 | 840 ps |
+| 五段流水 | 200 ps + 锁存 50 ps = 250 ps | 1（理想） | **250 ps** |
 
-1. 关中断并保存断点（PC）；
-2. 识别中断源并取得中断向量；
-3. 转入中断服务程序；
-4. 结束后恢复现场并返回。
+三行各有各的问题：
 
-所以中断不会在五级流水线的某个中间阶段随意插入，而是在指令边界生效。''')
+**单周期最亏在「按最长指令定周期」。** `add` 只需要取指、译码、执行、写回共 600 ps，但也要等满 800 ps——因为时钟周期必须照顾到最慢的 `lw`。指令种类差异越大，浪费越多。
+
+**多周期看起来更差（840 > 800）**，但它赢在两点：不同指令可以用不同周期数（`add` 走 4 个周期 800 ps，`lw` 走 5 个 1000 ps），以及硬件可以复用（一个加法器既算地址又算运算）。它真正的价值是**省面积**，不是省时间。
+
+**流水线把一条指令的平均耗时压到 250 ps**，是单周期的 3.2 倍快。代价是锁存开销（每周期多 50 ps）和冒险处理。
+
+注意最后一列：**流水线下单条指令的总延迟仍是 5 × 250 = 1250 ps，比单周期还长**。快的是吞吐，不是延迟——这一点前面讲流水线时算过，这里从另一个角度又出现了一次。
+'''),
+ advanced=('指令周期与中断', '''
+中断不是随时响应的，它只在指令边界被检查：
+
+<figure class="fig">
+<svg viewBox="0 0 760 258" class="dg" role="img" aria-label="图 3：中断只在一条指令执行完毕的边界上被响应">
+<text class="th" x="380" y="28" text-anchor="middle">中断只在指令边界被响应</text>
+<rect class="b1" x="60" y="66" width="140" height="40" rx="8"/>
+<text class="ts" x="130" y="86" text-anchor="middle" dominant-baseline="middle">取指</text>
+<line class="l" x1="200" y1="86" x2="218" y2="86" marker-end="url(#arr)"/>
+<rect class="b2" x="220" y="66" width="140" height="40" rx="8"/>
+<text class="ts" x="290" y="86" text-anchor="middle" dominant-baseline="middle">译码</text>
+<line class="l" x1="360" y1="86" x2="378" y2="86" marker-end="url(#arr)"/>
+<rect class="b3" x="380" y="66" width="140" height="40" rx="8"/>
+<text class="ts" x="450" y="86" text-anchor="middle" dominant-baseline="middle">执行</text>
+<line class="l" x1="520" y1="86" x2="538" y2="86" marker-end="url(#arr)"/>
+<rect class="b5" x="540" y="66" width="140" height="40" rx="8"/>
+<text class="ts" x="610" y="86" text-anchor="middle" dominant-baseline="middle">写回</text>
+<line class="la" x1="680" y1="106" x2="680" y2="132" marker-end="url(#arr-a)"/>
+<rect class="b4" x="575" y="136" width="150" height="34" rx="8"/>
+<text class="ts" x="650" y="153" text-anchor="middle" dominant-baseline="middle">此处才查中断</text>
+<text class="ta" x="380" y="190" text-anchor="middle">所以一条指令执行到一半不会被打断，这是原子性的硬件基础</text>
+<rect class="bg" x="40" y="204" width="680" height="46" rx="9"/>
+<text class="ts" x="380" y="222" text-anchor="middle" dominant-baseline="middle">代价是中断延迟的下界，等于最长的那条指令的执行时间</text>
+<text class="ts" x="380" y="242" text-anchor="middle" dominant-baseline="middle">所以实时系统偏好指令都很短、执行时间可预测的架构</text>
+</svg>
+<figcaption>图 3：指令边界既是原子性的来源，也是中断延迟的下界</figcaption>
+</figure>
+
+这条规则带来两个具体结果：
+
+**一、单条指令天然是原子的。** 不需要任何额外机制，硬件就保证了「要么整条做完，要么没开始」。多核下的原子性是另一回事（要靠锁总线或缓存一致性协议），但单核上这一条是免费的。
+
+**二、超长指令会拖高中断延迟。** x86 的串操作指令（比如一次拷贝几千字节）如果不可打断，中断就要等几千个周期。所以这类指令被设计成**可重启**：中断时记下已完成的部分，返回后从断点继续——代价是指令语义变复杂，而这正是上一节说的「译码复杂度」的一部分来源。
+
+流水线让这件事更微妙：**同一时刻有五条指令在不同阶段**，响应中断要让其中几条完成、几条作废，而且要保证作废的那几条没有产生任何可见副作用。这就是「精确异常」，也是乱序执行里重排序缓冲存在的主要理由之一。
+''')
 )
 
 write(
- 'cpu/structure','进阶',['CPU结构','寄存器','数据通路','ALU','控制器'],
+ 'cpu/structure','进阶',['CPU 结构','寄存器','数据通路','ALU','控制器'],
  'CPU 的运算器、控制器与寄存器组织，理解用户可见寄存器与控制状态寄存器的区别。',
  'CPU 结构与寄存器组织',
  ['CPU = 运算器 + 控制器 + 寄存器组 + 内部总线。',
@@ -406,15 +542,61 @@ write(
    'C 表示无符号运算进位/借位，V 表示有符号运算溢出。'),
   ('MAR 与 MDR 的作用是什么？',
    'MAR 保存要访问的主存地址，MDR 暂存从主存读出或写入主存的数据。')],
- example=('一次加法中的寄存器', '''```text
-ADD R1, R2, R3
-1. PC → MAR，访存取指 → MDR → IR，PC+1
-2. IR 译码，选 R2/R3 → ALU
-3. ALU 结果 → R1，同时更新 PSW
-```'''),
- advanced=('用户可见状态的切换', '''中断或函数调用时，需要保存用户可见寄存器（上下文）。操作系统把上下文保存在进程控制块或栈中。
+ example=('一次加法中的寄存器', '''
+执行 `add R1, R2, R3`（R1 ← R2 + R3），数据通路上各寄存器依次变化：
 
-寄存器窗口（SPARC）与 Caller/Callee saved 约定（ARM/RISC-V）都是减少保存开销的设计。理解这一点能把组成原理与操作系统中的上下文切换联系起来。''')
+```text
+周期 1  取指    MAR ← PC          ；向内存发地址
+                MDR ← (MAR)       ；取回指令
+                IR  ← MDR         ；放进指令寄存器
+                PC  ← PC + 4      ；指向下一条
+周期 2  译码    控制器解析 IR 的操作码与寄存器号
+周期 3  执行    A ← R2，B ← R3    ；操作数送入 ALU 输入锁存器
+                ALU 输出 ← A + B
+周期 4  写回    R1 ← ALU 输出
+                PSW 的 ZF / SF / CF / OF 按结果置位
+```
+
+几个容易混的点：
+
+**`PC ← PC + 4` 发生在取指阶段，不是最后。** 这样执行阶段如果要改 PC（跳转），直接覆盖即可，不用两套逻辑。所以相对寻址里的 PC 是**已经加过 4 的值**，这是考试里很常见的一个陷阱。
+
+**MAR 和 MDR 是 CPU 与内存之间唯一的两个接口。** 任何访存都要经过它们，这也是为什么多级 Cache 的命中与否对数据通路是透明的——从 CPU 看，它只是 MDR 什么时候拿到数据的区别。
+
+**PSW 在写回阶段被更新。** 所以紧跟其后的条件跳转能用上它；但如果中间插了一条也会改标志位的指令，前面那条的标志就被覆盖了。这是手写汇编最常见的 bug 来源之一。
+'''),
+ advanced=('用户可见状态的切换', '''
+上下文切换要搬的东西，比直觉上多：
+
+<figure class="fig">
+<svg viewBox="0 0 760 282" class="dg" role="img" aria-label="图 3：上下文切换中需要保存的状态与受影响但不保存的状态">
+<text class="th" x="380" y="28" text-anchor="middle">切换一次上下文，要搬动哪些状态</text>
+<rect class="bg" x="30" y="52" width="330" height="150" rx="10"/>
+<text class="th" x="195" y="74" text-anchor="middle">必须保存</text>
+<text class="ts" x="195" y="104" text-anchor="middle">通用寄存器，16 到 32 个</text>
+<text class="ts" x="195" y="128" text-anchor="middle">程序计数器 PC</text>
+<text class="ts" x="195" y="152" text-anchor="middle">状态寄存器 PSW</text>
+<text class="ta" x="195" y="180" text-anchor="middle">几百字节，几十个周期</text>
+<rect class="bg" x="400" y="52" width="330" height="150" rx="10"/>
+<text class="th" x="565" y="74" text-anchor="middle">不保存，但会受影响</text>
+<text class="ts" x="565" y="104" text-anchor="middle">Cache 里的数据</text>
+<text class="ts" x="565" y="128" text-anchor="middle">TLB 里的页表项</text>
+<text class="ts" x="565" y="152" text-anchor="middle">分支预测器的历史</text>
+<text class="ta" x="565" y="180" text-anchor="middle">要重新预热，几千个周期</text>
+<text class="ta" x="380" y="226" text-anchor="middle">真正贵的不是保存寄存器，是切换之后的那段「冷启动」</text>
+<rect class="bg" x="40" y="240" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="257" text-anchor="middle" dominant-baseline="middle">所以频繁切换的代价，远高于「存几十个寄存器」给人的直觉</text>
+</svg>
+<figcaption>图 3：右边那一列不出现在任何教科书的「切换开销」公式里</figcaption>
+</figure>
+
+左边那列是**显式开销**，大约几十到一百个周期，教科书里算的就是它。右边那列是**隐式开销**：新进程开始运行时，Cache 里全是上一个进程的数据，TLB 里是上一个进程的映射，分支预测器学到的规律也不适用。把这些重新预热起来，通常要几千个周期。
+
+两条由此而来的实际结论：
+
+- **时间片不能太短。** 如果时间片只有一万个周期，而预热要两千个，那么 20% 的时间在做无用功。这是操作系统选择毫秒级时间片而不是微秒级的直接原因。
+- **同一个进程的线程之间切换更便宜。** 它们共享地址空间，TLB 不用全刷（打了 ASID 标记的话连刷都不用），Cache 里的数据也可能还有用。这就是线程比进程「轻」的具体含义——**轻的不是创建，是切换**。
+''')
 )
 
 write(
@@ -470,18 +652,82 @@ write(
    '规整、易扩展、易修改；一条机器指令由多条微指令解释执行。'),
   ('微指令对程序员可见吗？',
    '不可见。微指令属于硬件控制层，机器指令才是程序员接口。')],
- example=('微程序执行流程', '''```text
-公共取指微程序：
-  PC→MAR, Read → MDR→IR, PC+1
-       ↓ 根据 IR 操作码
-ADD 微程序：
-  读寄存器 → ALU 加 → 写回 → 更新 PSW
-       ↓
-回到公共取指微程序
-```'''),
- advanced=('水平型与垂直型微指令', '''水平型微指令一位对应一个控制信号，并行度高、微程序短，但字很长；垂直型类似机器指令编码，字短但需译码、并行度低。
+ example=('微程序执行流程', '''
+取指阶段的微程序大致是这样四条微指令：
 
-现代设计常采用混合编码，在控制存储容量与执行速度之间折中。''')
+```text
+微地址  微操作                            下地址
+ 0      MAR ← PC, Read                    1
+ 1      MDR ← M, PC ← PC + 4              2
+ 2      IR ← MDR                          3
+ 3      根据 IR 操作码跳到对应的微程序入口   （多路分支）
+```
+
+算一下控制存储器要多大：
+
+```text
+指令集 100 条，平均每条 6 条微指令  →  约 600 条微指令
+加上取指、中断等公共段            →  约 640 条
+微指令宽度（水平型）              →  约 80 位
+控制存储器 = 640 × 80 bit ≈ 6.4 KB
+```
+
+对照硬布线实现：同样的控制逻辑用组合电路做，面积更小、延迟更短（不用查表），但**改一条指令的行为要重新设计电路**。
+
+| | 微程序 | 硬布线 |
+| --- | --- | --- |
+| 速度 | 慢（多一次查表） | 快 |
+| 面积 | 控存占地方 | 小 |
+| 可改性 | **改表就行** | 要重新流片 |
+| 适合 | 指令复杂、种类多 | 指令简单、追求速度 |
+
+第三行是微程序至今没有消失的原因：**x86 的微码可以在开机时由 BIOS 更新**，这让芯片出厂后仍能修复某些指令级的缺陷——近年几次著名的处理器漏洞，缓解措施就是通过微码更新下发的。
+'''),
+ advanced=('水平型与垂直型微指令', '''
+同一组控制信号，两种编码方式，是典型的空间换时间：
+
+<figure class="fig">
+<svg viewBox="0 0 760 262" class="dg" role="img" aria-label="图 3：水平型与垂直型微指令的编码方式对比">
+<text class="th" x="380" y="28" text-anchor="middle">同一组控制信号，两种编码方式</text>
+<text class="ts" x="24" y="80" dominant-baseline="middle">水平型</text>
+<rect class="b1" x="100" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="152" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="204" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="256" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="308" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="360" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="412" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="464" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="516" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="568" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="620" y="66" width="48" height="28" rx="4"/>
+<rect class="b1" x="672" y="66" width="48" height="28" rx="4"/>
+<text class="ts" x="380" y="110" text-anchor="middle">每一位直接对应一个控制信号，并行度高，但指令很宽</text>
+<text class="ts" x="24" y="146" dominant-baseline="middle">垂直型</text>
+<rect class="b2" x="100" y="132" width="180" height="28" rx="4"/>
+<text class="ts" x="190" y="146" text-anchor="middle" dominant-baseline="middle">字段 1 编码</text>
+<rect class="b2" x="290" y="132" width="180" height="28" rx="4"/>
+<text class="ts" x="380" y="146" text-anchor="middle" dominant-baseline="middle">字段 2 编码</text>
+<rect class="b2" x="480" y="132" width="180" height="28" rx="4"/>
+<text class="ts" x="570" y="146" text-anchor="middle" dominant-baseline="middle">字段 3 编码</text>
+<text class="ts" x="380" y="176" text-anchor="middle">字段编码过，要再译码一次，指令短但多一级延迟</text>
+<text class="ta" x="380" y="206" text-anchor="middle">水平型省时间花面积，垂直型省面积花时间</text>
+<rect class="bg" x="40" y="220" width="680" height="34" rx="9"/>
+<text class="ts" x="380" y="237" text-anchor="middle" dominant-baseline="middle">现代处理器两者都用：常用指令走硬布线，复杂指令走微程序</text>
+</svg>
+<figcaption>图 3：这是一道纯粹的编码题——用宽度换译码延迟</figcaption>
+</figure>
+
+具体的数量级：同一套 80 个控制信号，水平型微指令就是 80 位；垂直型把互斥的信号分组编码（比如 8 个互斥的 ALU 操作只用 3 位表示），整条压到 20 位左右，**控制存储器缩到四分之一**，但每次取出来要多一级译码器的延迟。
+
+现实中的处理器很少二选一，而是**混合**：
+
+- 简单指令（算术、逻辑、分支）走硬布线，一个周期出控制信号，不查表。
+- 复杂指令（串操作、某些系统指令）走微程序，慢一点但省面积、可更新。
+- 两者的分界线随着工艺进步在移动——晶体管越便宜，走硬布线的比例越高。
+
+所以「微程序 vs 硬布线」在今天不是一道选择题，而是**一条分界线画在哪**的问题。
+''')
 )
 
 print('coa cpu1 done')
